@@ -9,7 +9,7 @@ import { checkFiles, flushShows, saveShow, showById } from './shows.svelte.js';
 import { pageCount } from './pdf.js';
 import { placeholderJpeg, slideJpeg } from './media.js';
 import { STAGE } from './thumbsize.js';
-import { expandSlides, update } from '../show/playlist.js';
+import { expandSlides, update, refreshSlides } from '../show/playlist.js';
 import { autoSeconds, fromRemote, initNav, keyAction, reduce, resolve } from '../show/nav.js';
 import { outputState, remoteState } from '../show/remote-state.js';
 import { pickDisplay, sharesDisplay, displayLabel } from '../show/displays.js';
@@ -210,3 +210,10 @@ export async function toggleRemote() {
 }
 
 export const currentShow = () => showById(pres.showId);
+
+/** Notes and options edited in Sekwenza while this show is presenting reach the presenter and the phones at once. */
+export function refreshFromShow(show) {
+  if (!pres.running || !show || pres.showId !== show.id) return;
+  pres.slides = refreshSlides(pres.slides, show.items);
+  pushRemote();
+}

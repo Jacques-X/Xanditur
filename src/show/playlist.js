@@ -150,6 +150,19 @@ export function expandSlides(items) {
   return out;
 }
 
+/**
+ * The running presentation's slides with the notes and options of `items` as they are now (edited in Sekwenza
+ * while presenting). The order and the slides themselves stay as they were when the presentation started.
+ */
+export function refreshSlides(slides, items) {
+  const byId = new Map((items || []).map((it) => [it.id, it]));
+  return slides.map((s) => {
+    const it = byId.get(s.itemId);
+    if (!it) return s;
+    return { ...s, notes: it.notes, auto: s.kind === 'video' ? 0 : it.auto, video: s.kind === 'video' ? it.video : null };
+  });
+}
+
 /** Slide number (0-based) of the first slide of an item. */
 export function firstSlideOf(items, id) {
   let n = 0;

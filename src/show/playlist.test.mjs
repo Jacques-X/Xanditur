@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
+import { refreshSlides, addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
 
 let n = 0;
 const id = () => `id${++n}`;
@@ -116,4 +116,16 @@ test('a dragged row ends up where the pointer leaves it', () => {
   assert.equal(drop(2, 20), 'acb', 'c dragged between a and b');
   assert.equal(drop(1, 31), 'abc', 'b dropped on its own place');
   assert.equal(targetIndex([], 0, 5), 0);
+});
+
+test('refreshSlides takes the notes and options edited while presenting, keeps the slides', () => {
+  const items = [{ id: 'a', kind: 'pdf', pages: 2, notes: 'old', auto: 0, name: 'a.pdf', path: '/a.pdf' }, { id: 'b', kind: 'video', notes: '', auto: 0, video: { autoplay: true, loop: false, atEnd: 'wait' }, name: 'b.mp4', path: '/b.mp4' }];
+  const slides = expandSlides(items);
+  const edited = [{ ...items[0], notes: 'new', auto: 5 }, { ...items[1], notes: 'vid', video: { autoplay: false, loop: true, atEnd: 'next' } }];
+  const r = refreshSlides(slides, edited);
+  assert.deepEqual(r.map((s) => s.key), slides.map((s) => s.key));
+  assert.deepEqual(r.map((s) => s.notes), ['new', 'new', 'vid']);
+  assert.equal(r[0].auto, 5);
+  assert.equal(r[2].video.loop, true);
+  assert.equal(refreshSlides(slides, [])[0], slides[0]);
 });

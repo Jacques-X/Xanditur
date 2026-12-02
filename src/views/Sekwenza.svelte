@@ -5,7 +5,7 @@
   import Thumb from '../components/Thumb.svelte';
   import { app, go, toast } from '../lib/app.svelte.js';
   import { shows, showById, saveShow, makeId, missing, checkFiles } from '../lib/shows.svelte.js';
-  import { startPresenting } from '../lib/presenter.svelte.js';
+  import { startPresenting, refreshFromShow } from '../lib/presenter.svelte.js';
   import { pageCount } from '../lib/pdf.js';
   import { allowFile, invoke, onDragDrop, openDialog } from '../lib/tauri.js';
   import { ACCEPTED, addPaths, duplicate, move, remove, targetIndex, update } from '../show/playlist.js';
@@ -81,7 +81,7 @@
   });
 
   const rename = (e) => { if (show) { show.name = e.currentTarget.value; saveShow(show); } };
-  const change = (id, patch) => { show.items = update(show.items, id, patch); saveShow(show); };
+  const change = (id, patch) => { show.items = update(show.items, id, patch); saveShow(show); refreshFromShow(show); };
   const del = (id) => { show.items = remove(show.items, id); saveShow(show); };
   const dup = (id) => { show.items = duplicate(show.items, id, () => makeId('i')); saveShow(show); };
   const moveBy = (i, d) => { show.items = move(show.items, i, i + d); saveShow(show); };
