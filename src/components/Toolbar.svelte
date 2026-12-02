@@ -51,7 +51,7 @@
     <button class="find" type="button" title="{NAV.find} ({keys('⌘K')})" aria-label="{NAV.find} ({keys('⌘K')})" onclick={() => (app.palette = true)}>
       <Icon name="search" size={14} /><kbd>{keys('⌘K')}</kbd>
     </button>
-    <button class="gear" type="button" aria-label="Settings ({keys('⌘,')})" title={update ? `Settings (${keys('⌘,')}): hemm aġġornament li jistenna` : `Settings (${keys('⌘,')})`}
+    <button class="gear" type="button" aria-label="Settings ({keys('⌘,')})" title={update ? `Settings (${keys('⌘,')}): hemm update li jistenna` : `Settings (${keys('⌘,')})`}
             aria-current={app.view === 'settings' ? 'page' : undefined} onclick={() => openSettings()}>
       <Icon name="sliders" size={17} />
       {#if update}<span class="updot" aria-hidden="true"></span>{/if}

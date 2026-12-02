@@ -55,7 +55,7 @@
     <p class="title" id="title"></p>
     <div class="notes" id="notes"></div>
     <div class="row nav"><button id="prev">‹ Qabel</button><button id="nextBtn" class="big">Li jmiss ›</button></div>
-    <div class="row more"><button id="black">Iswed</button><button id="play">Play / Pause</button></div>
+    <div class="row more"><button id="black">Black screen</button><button id="play">Play / Pause</button></div>
     <h2>Slides</h2>
     <ol id="list"></ol>
   </div>
@@ -65,7 +65,7 @@
   var token = new URLSearchParams(location.search).get('t') || '';
   var $ = function (id) { return document.getElementById(id); };
   var ws = null, state = null, retry = 0, tick = null;
-  var KIND = { pdf: 'PDF', image: 'Ritratt', video: 'Video' };
+  var KIND = { pdf: 'PDF', image: 'Image', video: 'Video' };
 
   function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
   function img(el, i) {
@@ -124,7 +124,7 @@
   $('black').onclick = function () { send({ cmd: 'black' }); };
   $('play').onclick = function () { send({ cmd: state && state.playing ? 'pause' : 'play' }); };
   tick = setInterval(clock, 1000);
-  if (!token) { $('msg').textContent = 'Din il-link ma fihiex it-token. Skennja l-QR code mill-ġdid.'; } else { connect(); }
+  if (!token) { $('msg').textContent = 'Din il-link ma fihiex it-token. Agħmel scan tal-QR code mill-ġdid.'; } else { connect(); }
 })();
 </script>
 </body>

@@ -1,4 +1,4 @@
-//! The pure rules of the in-app update (Settings → Aġġornamenti); `src-tauri/src/release_update.rs` does the I/O.
+//! The pure rules of the in-app update (Settings → Updates); `src-tauri/src/release_update.rs` does the I/O.
 //!
 //! A tag `vX.Y.Z` makes `.github/workflows/release.yml` publish `manifest.json`, `ui.zip` and `Xanditur.app.zip`.
 //! The manifest holds the version, notes and, per piece (`ui`, `core`), a fingerprint, asset name, size and SHA-256
@@ -15,10 +15,10 @@ pub const LATEST_DOWNLOAD: &str = "https://github.com/Jacques-X/Xanditur/release
 pub const SUPPORTED_SCHEMA: u32 = 1;
 
 pub const OFFLINE: &str = "Ma stajtx nilħaq GitHub. Iċċekkja l-internet.";
-pub const NO_RELEASE: &str = "Għad m'hemm ebda verżjoni ppubblikata fuq GitHub.";
-pub const BAD_MANIFEST: &str = "L-informazzjoni tal-aġġornament ma nfehmitx. Erġa' pprova aktar tard.";
-pub const NEWER_SCHEMA: &str = "Dan l-aġġornament jeħtieġ verżjoni aktar ġdida ta' Xanditur. Installa l-aħħar app minn GitHub.";
-pub const BAD_FILE: &str = "Il-fajl imniżżel ma fihx dak li kien mistenni. Erġa' pprova.";
+pub const NO_RELEASE: &str = "Għad m'hemm ebda version ppubblikata fuq GitHub.";
+pub const BAD_MANIFEST: &str = "L-informazzjoni tal-update ma nfehmitx. Erġa' pprova aktar tard.";
+pub const NEWER_SCHEMA: &str = "Dan l-update jeħtieġ version aktar ġdida ta' Xanditur. Installa l-aħħar app minn GitHub.";
+pub const BAD_FILE: &str = "Il-file imniżżel ma fihx dak li kien mistenni. Erġa' pprova.";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

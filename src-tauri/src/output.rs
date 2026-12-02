@@ -21,7 +21,7 @@ pub(crate) struct Display {
 /// The displays, in physical pixels, with the one the main window is on marked.
 #[tauri::command]
 pub(crate) fn displays_list(app: AppHandle) -> Result<Vec<Display>, String> {
-    let win = app.get_webview_window("main").ok_or("Ma nstabx it-tieqa ewlenija.")?;
+    let win = app.get_webview_window("main").ok_or("Ma nstabx il-main window.")?;
     let here = win.current_monitor().map_err(|e| e.to_string())?;
     let monitors = win.available_monitors().map_err(|e| e.to_string())?;
     Ok(monitors

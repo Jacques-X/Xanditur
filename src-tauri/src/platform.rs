@@ -7,7 +7,7 @@ use tauri::Manager;
 /// Select `path` in Finder. The file is never changed.
 pub(crate) fn reveal(path: &Path) -> Result<(), String> {
     if !path.exists() {
-        return Err("Il-fajl ma nstabx.".into());
+        return Err("Il-file ma nstabx.".into());
     }
     std::process::Command::new("/usr/bin/open")
         .arg("-R")
@@ -46,7 +46,7 @@ pub(crate) fn allow_folder(app: AppHandle, path: String) -> Result<(), String> {
 pub(crate) fn allow_file(app: AppHandle, path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
     if !p.is_absolute() || !p.is_file() {
-        return Err("Il-fajl ma nstabx.".into());
+        return Err("Il-file ma nstabx.".into());
     }
     app.asset_protocol_scope().allow_file(&p).map_err(|e| e.to_string())
 }

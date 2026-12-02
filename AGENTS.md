@@ -84,6 +84,7 @@ The phone gets state JSON back through `remote_publish`.
 
 ## Conventions
 
+- **Words**: the UI is Maltese, but technical words are always English (file, image, page, slide, notes, timer, black screen, output, display, window, remote, update, version, Settings, Appearance, Options…), with Maltese grammar around them (`il-file`, `l-files`, `bil-version`). The list is at the top of `src/strings.js`; Rust error strings and the phone page follow it too.
 - Svelte 5 runes. Logic that can be pure lives in a `.js` beside the view, with a `*.test.mjs` (`node:test`).
 - Saved data is read defensively (`ls.list()` / `ls.object()` in `app.svelte.js`; `cleanPresentation` in `playlist.js`): a wrong-shaped value never breaks start-up.
 - Errors reach the user through `friendlyError()` and Maltese strings in `src/strings.js`. Toasts bottom-centre; errors stay until closed.

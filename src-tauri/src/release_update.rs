@@ -1,4 +1,4 @@
-//! In-app updates from GitHub releases (Settings → Aġġornamenti). Mac only; no clone, no toolchain.
+//! In-app updates from GitHub releases (Settings → Updates). Mac only; no clone, no toolchain.
 //!
 //! A tag `vX.Y.Z` makes `.github/workflows/release.yml` build and publish `manifest.json`, `ui.zip` and
 //! `Xanditur.app.zip` (see `scripts/release-pack.mjs`). This module reads the manifest of the latest release,
@@ -24,11 +24,11 @@ use xanditur_logic::release::*;
 /// The running app's version (Cargo.toml, kept equal to tauri.conf.json and package.json).
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const BUSY: &str = "Aġġornament ieħor diġà għaddej.";
+const BUSY: &str = "Update ieħor diġà għaddej.";
 const UP_TO_DATE: &str = "Diġà imġedded.";
 const NOT_BUNDLE: &str = "L-app mhix qed taħdem minn Xanditur.app, għalhekk ma tistax taġġorna ruħha hawn.";
-const NOTHING_STAGED: &str = "M'hemm ebda app ġdida lesta biex tinbidel. Agħfas Aġġorna mill-ġdid.";
-const UNZIP_FAILED: &str = "Ma stajtx niftaħ il-fajl imniżżel. Erġa' pprova.";
+const NOTHING_STAGED: &str = "M'hemm ebda app ġdida lesta biex tinbidel. Agħfas Update mill-ġdid.";
+const UNZIP_FAILED: &str = "Ma stajtx niftaħ il-file imniżżel. Erġa' pprova.";
 
 const STAGED: &str = "staged-app";
 const PIECES: &str = "pieces.json";
@@ -69,7 +69,7 @@ pub(crate) struct Outcome {
 // ── Files ─────────────────────────────────────────────────────────────────────
 
 fn base_of(app: &AppHandle) -> Result<PathBuf, String> {
-    components_base(app).ok_or_else(|| "Ma nstabx il-folder tal-komponenti.".to_string())
+    components_base(app).ok_or_else(|| "Ma nstabx il-folder tal-components.".to_string())
 }
 
 fn read_recorded(path: &Path) -> Recorded {
