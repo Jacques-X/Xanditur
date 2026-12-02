@@ -61,8 +61,9 @@
 </div>
 
 <style>
-  .fit { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
-  img, video { width: 100%; height: 100%; object-fit: contain; display: block; }
-  canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* Every file fills the stage and is scaled (up or down) to fit at its own shape. Absolutely placed, not a grid
+     item: WebKit does not resolve height: 100% inside an auto grid row, and the file then shows at its natural size. */
+  .fit { position: absolute; inset: 0; background: #000; display: grid; place-items: center; }
+  img, video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .err { position: absolute; color: #a3a7b0; font: 600 20px -apple-system, sans-serif; }
 </style>
