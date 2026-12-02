@@ -99,3 +99,9 @@ and `'wasm-unsafe-eval'`. **Unverified on a Mac** (README → Current limitation
 
 ### Four documents, `PLAN.md` temporary
 **Decision (2026-12-02):** AGENTS.md, README.md, RELEASE.md and DECISIONS.md, as in Banditur, kept in sync with the code in the same change. `PLAN.md` was the build brief and is deleted when 1.0.0 ships.
+
+### Banditur's emblem and look, in purple
+**Decision (2026-12-02):** the icon is Banditur's emblem on purple (`#5B1E8C`) instead of wine, and the accent tokens
+(`src/styles/tokens.css`, the phone page in `src-tauri/logic/assets/remote.html`) are the same set shifted to purple
+(light accent `#5B1E8C`, hover `#48176F`; dark accent `#B99BEA`, fill `#6D28A8`). **Why:** the two apps read as one family
+at a glance in the Dock, and the colour tells them apart. Keep the two files' colours in step.
