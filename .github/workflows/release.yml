@@ -1,0 +1,87 @@
+name: Release
+
+# A tag vX.Y.Z builds the app on macOS and publishes it as one GitHub release; every install downloads the pieces that
+# changed from Settings → Aġġornamenti (manifest.json: interface + app core).
+# `publish` creates the release as a DRAFT, uploads everything and only then makes it public, so releases/latest never
+# shows a half release. The tag must equal v + the version in package.json (scripts/release-pack.mjs checks it).
+# RELEASE.md has the steps.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (leave empty to use the ref this run was started on)
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-mac:
+    runs-on: macos-latest  # Apple Silicon
+    timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+      # The annotated tag's message is the release notes; checkout may leave only the commit.
+      - run: git fetch --force --tags origin
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -p xanditur-logic
+      - run: npm run build
+      - run: npm run tauri -- build --bundles app --config src-tauri/tauri.local.json
+      - name: Pack the pieces and the manifest
+        run: node scripts/release-pack.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: release/
+          if-no-files-found: error
+          compression-level: 0  # the zips are already compressed
+          retention-days: 7
+
+  publish:
+    needs: [build-mac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: release
+      - name: Publish the release
+        run: |
+          VERSION="${TAG#v}"
+          test -s release/manifest.json
+          node -e "const m=JSON.parse(require('fs').readFileSync('release/manifest.json','utf8'));if(m.tag!==process.env.TAG)throw new Error('manifest tag '+m.tag+' != '+process.env.TAG);require('fs').writeFileSync(process.env.RUNNER_TEMP+'/notes.md',(m.notes||'Xanditur '+m.version)+'\n')"
+          # A draft is invisible to releases/latest: the assets go up first, the release is made public last.
+          gh release create "$TAG" --draft --verify-tag --title "Xanditur $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release upload "$TAG" release/ui.zip release/Xanditur.app.zip --clobber
+          # The manifest last: nothing points at an asset that is not there yet.
+          gh release upload "$TAG" release/manifest.json --clobber
+          gh release edit "$TAG" --draft=false

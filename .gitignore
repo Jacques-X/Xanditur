@@ -1,0 +1,36 @@
+node_modules/
+dist/
+
+# macOS and editors
+.DS_Store
+.AppleDouble
+.LSOverride
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & secrets
+.env*
+*.key
+*.key.pub
+*.key.password
+.tauri/
+
+# Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Release artifacts
+releases/
+release/
+*.sig
+*.dmg
+*.zip
+
+# Local component builds (npm run build:local)
+.build-cache/
+
+# Leftovers from file transfers; safe to delete
+_to_delete*/
+.xfer*/

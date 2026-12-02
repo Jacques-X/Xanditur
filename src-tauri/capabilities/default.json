@@ -1,0 +1,13 @@
+{
+  "identifier": "main-capability",
+  "description": "The main window (presenter) and the output window",
+  "windows": ["main", "output"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "core:window:allow-start-dragging",
+    "dialog:allow-open",
+    "opener:allow-open-path",
+    "opener:allow-open-url"
+  ]
+}

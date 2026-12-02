@@ -1,0 +1,155 @@
+<script>
+  // The presenter's view (main window): the current and the next slide, slide n/N, the elapsed time and the clock,
+  // the notes, a filmstrip to jump, the keys, and the phone remote. The output window shows the slide itself.
+  import Icon from '../components/Icon.svelte';
+  import Thumb from '../components/Thumb.svelte';
+  import { app, go, toast } from '../lib/app.svelte.js';
+  import { pres, dispatch, askStop, toggleRemote, currentShow } from '../lib/presenter.svelte.js';
+  import { clock } from '../show/nav.js';
+  import { missing } from '../lib/shows.svelte.js';
+  import { openPath, openUrl } from '../lib/tauri.js';
+  import { NAV, PR, RM } from '../strings.js';
+
+  const cur = $derived(pres.slides[pres.nav.index]);
+  const nxt = $derived(pres.slides[pres.nav.index + 1]);
+  const elapsed = $derived(clock((pres.now - pres.startedAt) / 1000));
+  const time = $derived(new Date(pres.now).toLocaleTimeString('mt-MT', { hour: '2-digit', minute: '2-digit' }));
+  const isVideo = $derived(cur?.kind === 'video');
+  let strip = $state();
+
+  // Keep the current slide in view in the filmstrip.
+  $effect(() => {
+    const i = pres.nav.index;
+    strip?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
+
+  async function copyUrl() {
+    try { await navigator.clipboard.writeText(pres.remote.url); toast(RM.copied, 'ok'); } catch { /* clipboard blocked */ }
+  }
+  const fmt = (s) => clock(s);
+</script>
+
+{#if !pres.running}
+  <div class="empty">
+    <Icon name="play" size={28} />
+    <strong>{PR.none}</strong>
+    <span>{PR.noneHint}</span>
+    <button class="btn" type="button" onclick={() => go(app.openId ? 'sekwenza' : 'home')}>{NAV.sekwenza}</button>
+  </div>
+{:else}
+  <div class="pv">
+    <div class="top">
+      <span class="count tnum"><strong>{PR.slideOf(pres.nav.index + 1, pres.nav.count)}</strong></span>
+      <span class="muted small" title={currentShow()?.name}>{currentShow()?.name}</span>
+      <span class="spacer"></span>
+      <span class="stat"><span class="muted small">{PR.elapsed}</span><span class="tnum big">{elapsed}</span></span>
+      <span class="stat"><span class="muted small">{PR.clock}</span><span class="tnum big">{time}</span></span>
+      <span class="pill" title={pres.output.label}><Icon name="monitor" size={12} />{pres.output.shared ? PR.outputWindow : PR.outputOn(pres.output.label)}</span>
+    </div>
+
+    <div class="stage">
+      <section class="now" aria-label={PR.now}>
+        <div class="big-thumb" class:black={pres.nav.black}>
+          {#key cur?.key}<Thumb slide={cur} width={960} missing={cur && missing[cur.path]} />{/key}
+          {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
+        </div>
+        <div class="label"><strong>{PR.now}</strong><span class="muted truncate">{cur?.title}</span>
+          {#if cur && missing[cur.path]}<span class="pill warn"><Icon name="warn" size={12} />{PR.missingSlide}</span>{/if}
+        </div>
+        {#if isVideo}
+          <div class="vid muted small">
+            <Icon name="video" size={13} /> {PR.videoOnOutput}
+            {#if pres.video.d}<span class="tnum">{fmt(pres.video.t)} / {fmt(pres.video.d)}</span>{/if}
+          </div>
+        {/if}
+      </section>
+
+      <aside class="side">
+        <section aria-label={PR.next}>
+          <div class="label"><strong>{PR.next}</strong>{#if nxt}<span class="muted truncate">{nxt.title}</span>{/if}</div>
+          {#if nxt}<Thumb slide={nxt} width={480} missing={missing[nxt.path]} />{:else}<div class="lastbox muted">{PR.last}</div>{/if}
+        </section>
+        <section class="notes" aria-label={PR.notes}>
+          <div class="label"><strong>{PR.notes}</strong></div>
+          <div class="notes-text">{#if cur?.notes}{cur.notes}{:else}<span class="muted">{PR.noNotes}</span>{/if}</div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="controls">
+      <button class="btn" type="button" onclick={() => dispatch({ type: 'prev' })} disabled={pres.nav.index === 0}><Icon name="chevronLeft" size={14} />{PR.prev}</button>
+      <button class="btn primary" type="button" onclick={() => dispatch({ type: 'next' })} disabled={pres.nav.index >= pres.nav.count - 1}>{PR.nextBtn}<Icon name="chevronRight" size={14} /></button>
+      <button class="chip" type="button" aria-pressed={pres.nav.black} onclick={() => dispatch({ type: 'black' })}><Icon name="black" size={14} />{pres.nav.black ? PR.blackOn : PR.black}</button>
+      {#if isVideo}
+        <button class="chip" type="button" aria-pressed={pres.nav.playing} onclick={() => dispatch({ type: pres.nav.playing ? 'pause' : 'play' })}>
+          <Icon name={pres.nav.playing ? 'pause' : 'play'} size={14} />{pres.nav.playing ? PR.pause : PR.play}
+        </button>
+      {/if}
+      <span class="spacer"></span>
+      <button class="chip" type="button" aria-pressed={pres.remote.running} disabled={pres.remote.busy} onclick={toggleRemote}><Icon name="phone" size={14} />{RM.toggle}</button>
+      <button class="btn danger" type="button" onclick={askStop}><Icon name="stop" size={14} />{PR.stop}</button>
+    </div>
+
+    {#if pres.remote.running || pres.remote.error}
+      <div class="remote card">
+        {#if pres.remote.running}
+          <div class="qr" aria-label="QR code">{@html pres.remote.qr}</div>
+          <div class="rinfo">
+            <strong>{RM.on} · {RM.phones(pres.remote.clients)}</strong>
+            <span>{RM.scan}</span>
+            <span class="muted small">{RM.url}</span>
+            <code class="mono url">{pres.remote.url}</code>
+            <div class="field-row">
+              <button class="btn sm" type="button" onclick={copyUrl}><Icon name="copy" size={13} />{RM.copy}</button>
+            </div>
+            <span class="muted small">{RM.only}</span>
+            <span class="muted small">{RM.firewall}</span>
+          </div>
+        {/if}
+        {#if pres.remote.error}<div class="notice danger" role="alert">{pres.remote.error}</div>{/if}
+      </div>
+    {/if}
+
+    <div class="strip" bind:this={strip} aria-label={PR.filmstrip}>
+      {#each pres.slides as s, i (s.key)}
+        <button type="button" class="frame" class:cur={i === pres.nav.index} data-i={i} aria-label="{i + 1}: {s.title}" aria-current={i === pres.nav.index ? 'true' : undefined}
+                onclick={() => dispatch({ type: 'goto', index: i })}>
+          <Thumb slide={s} width={160} missing={missing[s.path]} />
+          <span class="fn tnum">{i + 1}</span>
+        </button>
+      {/each}
+    </div>
+    <p class="keys muted small">{PR.keys}</p>
+  </div>
+{/if}
+
+<style>
+  .pv { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 10px; }
+  .top { display: flex; align-items: center; gap: 14px; }
+  .count { font-size: 16px; }
+  .stat { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+  .big { font-size: 18px; font-weight: 650; }
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1.3fr); gap: 16px; }
+  .now, .side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .side section { display: flex; flex-direction: column; gap: 6px; }
+  .label { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .big-thumb { position: relative; width: 100%; max-height: 100%; }
+  .big-thumb.black { filter: brightness(.35); }
+  .blk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
+  .vid { display: flex; align-items: center; gap: 6px; }
+  .lastbox { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 6px; }
+  .notes { flex: 1; min-height: 0; }
+  .notes-text { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; -webkit-user-select: text; user-select: text; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .remote { display: flex; gap: 18px; padding: 14px; align-items: flex-start; }
+  .qr { width: 168px; height: 168px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 6px; }
+  .qr :global(svg) { width: 100%; height: 100%; display: block; }
+  .rinfo { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-width: 0; }
+  .url { word-break: break-all; -webkit-user-select: text; user-select: text; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; flex-shrink: 0; }
+  .frame { position: relative; flex: 0 0 132px; padding: 3px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--fg); }
+  .frame.cur { border-color: var(--accent); background: var(--accent-soft); }
+  .fn { position: absolute; left: 8px; top: 7px; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 4px; }
+  .keys { text-align: center; }
+  .empty { margin: 60px auto; }
+</style>
