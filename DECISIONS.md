@@ -24,8 +24,8 @@ accepts what they have is small, reliable and offline. **Trade-off:** no transit
 ### Files are referenced by path, not copied
 **Decision (2026-12-02):** a sequence stores the path of each file; nothing is copied, moved or changed. **Why:** videos are big, copying
 doubles the disk use and takes minutes at the moment someone drags a file in, and the app must never touch the user's originals.
-**Trade-off:** moving or renaming a file in Finder breaks the sequence until it is put back; the Home screen and the presenter warn
-about missing files instead of failing. A later `Esporta` (copy files and JSON into one folder, for another computer) is the answer to portability.
+**Trade-off:** moving or renaming a file in Finder breaks the sequence until it is put back; the Sekwenza editor and the presenter mark
+missing files instead of failing. A later `Esporta` (copy files and JSON into one folder, for another computer) is the answer to portability.
 
 ### Notes per file, not per PDF page
 **Decision (2026-12-02):** notes belong to a file in the sequence. **Why:** one place to edit, a simple data shape. **Trade-off:** a long

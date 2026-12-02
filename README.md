@@ -38,8 +38,8 @@ To use a phone: switch on **Ixxandir** in the presenter view, scan the QR code (
 
 | Area | What it does |
 |------|--------------|
-| **Home** | Your sequences (newest first), create, open, duplicate, delete (with Undo). A warning where files are missing |
-| **Sekwenza** | Drag files from Finder; reorder rows by dragging; remove; duplicate; add with a file dialog. Per slide: notes; video: autoplay (on by default), loop, at the end *wait* or *next*; image/PDF: advance by itself after N seconds. Files are referenced by path, never copied. A missing file shows a warning, never an error |
+| **Home** | Your sequences (newest first), create, open, duplicate, delete (with Undo) |
+| **Sekwenza** | Drag files from Finder; reorder rows by dragging; remove; duplicate; add with a file dialog. Per slide: notes; video: autoplay (on by default), loop, at the end *wait* or *next*; image/PDF: advance by itself after N seconds. Files are referenced by path, never copied. A missing file is marked in the list (never an error) |
 | **Output window** | A black second window, fullscreen on the chosen display (default: the display that is not the main one), letterboxed, crossfade 0 or 200 ms. Video plays here only |
 | **Presenter view** | Current and next slide, `n / N`, elapsed timer, clock, notes, filmstrip to jump. Keys below |
 | **Remote** | *Ixxandir* starts a small server while presenting; the phone gets big Next/Previous, black, current and next thumbnail, notes, timer, the slide list, and video play/pause |
