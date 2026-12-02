@@ -32,6 +32,7 @@
 <svelte:head><title>Xanditur — Output</title></svelte:head>
 
 <div class="out">
+ <div class="stage">
   {#key state.slide?.key}
     {#if state.slide}
       <div class="layer" in:fade={{ duration: state.fade }} out:fade={{ duration: state.fade }}>
@@ -40,11 +41,14 @@
     {/if}
   {/key}
   <div class="black" class:on={state.black} style="transition-duration: {state.fade}ms"></div>
+ </div>
 </div>
 
 <style>
   :global(html), :global(body), :global(#app) { background: #000; cursor: none; overflow: hidden; }
   .out { position: fixed; inset: 0; background: #000; }
+  /* The 16:9 stage, as large as the window allows; the rest is black. Every file is fitted inside it, never stretched. */
+  .stage { position: absolute; inset: 0; margin: auto; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); overflow: hidden; }
   .layer { position: absolute; inset: 0; }
   .black { position: absolute; inset: 0; background: #000; opacity: 0; transition-property: opacity; pointer-events: none; }
   .black.on { opacity: 1; }

@@ -16,3 +16,6 @@ export function displayAspect(d) {
   const a = d && d.width > 0 && d.height > 0 ? d.width / d.height : 16 / 9;
   return Math.round(a * 1000) / 1000;
 }
+
+/** The stage every slide is fitted into (output, presenter previews, phones): 16:9, letterboxed in black. */
+export const STAGE = 16 / 9;

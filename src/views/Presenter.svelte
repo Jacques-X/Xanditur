@@ -7,7 +7,7 @@
   import { pres, dispatch, askStop, toggleRemote, currentShow } from '../lib/presenter.svelte.js';
   import { clock } from '../show/nav.js';
   import { missing } from '../lib/shows.svelte.js';
-  import { openPath, openUrl } from '../lib/tauri.js';
+  import { openPath, openUrl, fileSrc } from '../lib/tauri.js';
   import { NAV, PR, RM } from '../strings.js';
 
   const cur = $derived(pres.slides[pres.nav.index]);
@@ -17,6 +17,18 @@
   const isVideo = $derived(cur?.kind === 'video');
   const aspect = $derived(pres.output.aspect || 16 / 9); // the output display's shape: every preview uses it
   let strip = $state();
+  let live = $state(); // the muted copy of the output's video, so the presenter sees it move
+
+  // Follow the output: play/pause with it, and jump when it is more than half a second away.
+  $effect(() => {
+    const v = live; const on = pres.nav.playing;
+    if (!v) return;
+    if (on) v.play().catch(() => {}); else v.pause();
+  });
+  $effect(() => {
+    const v = live; const t = pres.video.t;
+    if (v && Number.isFinite(t) && Math.abs(v.currentTime - t) > 0.5) v.currentTime = t;
+  });
 
   // Keep the current slide in view in the filmstrip.
   $effect(() => {
@@ -52,7 +64,13 @@
       <section class="now" aria-label={PR.now}>
         <div class="fitbox" style:--a={aspect}>
           <div class="big-thumb" class:black={pres.nav.black}>
-            {#key cur?.key}<Thumb slide={cur} {aspect} missing={cur && missing[cur.path]} />{/key}
+            {#key cur?.key}
+              <Thumb slide={cur} {aspect} missing={cur && missing[cur.path]} />
+              {#if isVideo && !missing[cur.path]}
+                <!-- svelte-ignore a11y_media_has_caption -->
+                <video class="live" bind:this={live} src={fileSrc(cur.path)} muted playsinline preload="auto" loop={!!cur.video?.loop}></video>
+              {/if}
+            {/key}
             {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
           </div>
         </div>
@@ -140,6 +158,8 @@
   /* The current slide fits the space left (at the output display's shape, as large as width and height allow), never past it. */
   .fitbox { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
   .big-thumb { position: relative; width: min(100cqw, calc(100cqh * var(--a, 1.778))); }
+  /* No crossorigin here: WKWebView paints a visible crossorigin video black. */
+  .live { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: contain; background: #000; border-radius: 6px; }
   .big-thumb.black { filter: brightness(.35); }
   .blk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
   .vid { display: flex; align-items: center; gap: 6px; }

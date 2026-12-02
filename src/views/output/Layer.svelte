@@ -15,7 +15,9 @@
   async function drawPdf() {
     if (!canvas) return;
     try {
-      await renderPage(slide.path, slide.page, canvas, window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+      const box = canvas.parentElement; // the stage (16:9), not the window
+      await renderPage(slide.path, slide.page, canvas, box.clientWidth, box.clientHeight, window.devicePixelRatio || 1);
+      canvas.style.width = ''; canvas.style.height = ''; // CSS fits it (object-fit), so it can never be squeezed
       failed = '';
     } catch (e) {
       failed = /HTTP 404|not found|Missing/i.test(String(e?.message || e)) ? OUT.missing : OUT.broken;
@@ -61,6 +63,6 @@
 <style>
   .fit { position: absolute; inset: 0; display: grid; place-items: center; background: #000; }
   img, video { width: 100%; height: 100%; object-fit: contain; display: block; }
-  canvas { display: block; max-width: 100%; max-height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
   .err { position: absolute; color: #a3a7b0; font: 600 20px -apple-system, sans-serif; }
 </style>

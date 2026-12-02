@@ -8,7 +8,7 @@ import { emit, invoke, listen, allowFile } from './tauri.js';
 import { checkFiles, flushShows, saveShow, showById } from './shows.svelte.js';
 import { pageCount } from './pdf.js';
 import { placeholderJpeg, slideJpeg } from './media.js';
-import { displayAspect } from './thumbsize.js';
+import { STAGE } from './thumbsize.js';
 import { expandSlides, update } from '../show/playlist.js';
 import { autoSeconds, fromRemote, initNav, keyAction, reduce, resolve } from '../show/nav.js';
 import { outputState, remoteState } from '../show/remote-state.js';
@@ -22,7 +22,7 @@ export const pres = $state({
   nav: { index: 0, count: 0, black: false, playing: false },
   startedAt: 0,
   now: Date.now(),
-  output: { label: '', shared: false, aspect: 16 / 9 },
+  output: { label: '', shared: false, aspect: STAGE },
   remoteOn: ls.get('xanditur_remote', '0') === '1',   // the Ixxandir switch is remembered
   remote: { running: false, url: '', ip: '', port: 0, qr: '', clients: 0, error: '', busy: false },
   video: { t: 0, d: 0 },
@@ -106,7 +106,7 @@ export async function startPresenting(show) {
     await invoke('output_open', d
       ? { x: d.x, y: d.y, width: d.width, height: d.height, fullscreen: !shared }
       : { x: 0, y: 0, width: 960, height: 540, fullscreen: false });
-    pres.output = { label: d ? displayLabel(d) : '', shared, aspect: displayAspect(d) };
+    pres.output = { label: d ? displayLabel(d) : '', shared, aspect: STAGE }; // the stage is 16:9 whatever the display
   } catch (e) {
     toast(`${PR.outputFailed} ${friendlyError(e?.message || e)}`, 'error');
     return false;
