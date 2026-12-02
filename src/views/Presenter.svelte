@@ -15,6 +15,7 @@
   const elapsed = $derived(clock((pres.now - pres.startedAt) / 1000));
   const time = $derived(new Date(pres.now).toLocaleTimeString('mt-MT', { hour: '2-digit', minute: '2-digit' }));
   const isVideo = $derived(cur?.kind === 'video');
+  const aspect = $derived(pres.output.aspect || 16 / 9); // the output display's shape: every preview uses it
   let strip = $state();
 
   // Keep the current slide in view in the filmstrip.
@@ -49,9 +50,9 @@
 
     <div class="stage">
       <section class="now" aria-label={PR.now}>
-        <div class="fitbox">
+        <div class="fitbox" style:--a={aspect}>
           <div class="big-thumb" class:black={pres.nav.black}>
-            {#key cur?.key}<Thumb slide={cur} width={1440} missing={cur && missing[cur.path]} />{/key}
+            {#key cur?.key}<Thumb slide={cur} {aspect} missing={cur && missing[cur.path]} />{/key}
             {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
           </div>
         </div>
@@ -69,7 +70,7 @@
       <aside class="side">
         <section aria-label={PR.next}>
           <div class="label"><strong>{PR.next}</strong>{#if nxt}<span class="muted truncate">{nxt.title}</span>{/if}</div>
-          {#if nxt}<Thumb slide={nxt} width={480} missing={missing[nxt.path]} />{:else}<div class="lastbox muted">{PR.last}</div>{/if}
+          {#if nxt}<Thumb slide={nxt} {aspect} missing={missing[nxt.path]} />{:else}<div class="lastbox muted" style:aspect-ratio={aspect}>{PR.last}</div>{/if}
         </section>
         <section class="notes" aria-label={PR.notes}>
           <div class="label"><strong>{PR.notes}</strong></div>
@@ -112,11 +113,11 @@
     </div>
 
 
-    <div class="strip" bind:this={strip} aria-label={PR.filmstrip}>
+    <div class="strip" bind:this={strip} style:--a={aspect} aria-label={PR.filmstrip}>
       {#each pres.slides as s, i (s.key)}
         <button type="button" class="frame" class:cur={i === pres.nav.index} data-i={i} aria-label="{i + 1}: {s.title}" aria-current={i === pres.nav.index ? 'true' : undefined}
                 onclick={() => dispatch({ type: 'goto', index: i })}>
-          <Thumb slide={s} width={160} missing={missing[s.path]} />
+          <Thumb slide={s} {aspect} missing={missing[s.path]} />
           <span class="fn tnum">{i + 1}</span>
         </button>
       {/each}
@@ -136,13 +137,13 @@
   .side { overflow: auto; }
   .side section { display: flex; flex-direction: column; gap: 6px; }
   .label { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  /* The current slide fits the space left (16:9 box, as large as width and height allow), never past it. */
+  /* The current slide fits the space left (at the output display's shape, as large as width and height allow), never past it. */
   .fitbox { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
-  .big-thumb { position: relative; width: min(100cqw, calc(100cqh * 16 / 9)); }
+  .big-thumb { position: relative; width: min(100cqw, calc(100cqh * var(--a, 1.778))); }
   .big-thumb.black { filter: brightness(.35); }
   .blk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
   .vid { display: flex; align-items: center; gap: 6px; }
-  .lastbox { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 6px; }
+  .lastbox { display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 6px; }
   .notes { flex: 1; min-height: 90px; }
   .notes-text { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; -webkit-user-select: text; user-select: text; }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -152,7 +153,7 @@
   .rinfo { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-width: 0; }
   .url { word-break: break-all; -webkit-user-select: text; user-select: text; }
   .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; flex-shrink: 0; }
-  .frame { position: relative; flex: 0 0 132px; padding: 3px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--fg); }
+  .frame { position: relative; flex: 0 0 auto; width: calc(72px * var(--a, 1.778) + 10px); padding: 3px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--fg); }
   .frame.cur { border-color: var(--accent); background: var(--accent-soft); }
   .fn { position: absolute; left: 8px; top: 7px; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 4px; }
   .keys { text-align: center; }

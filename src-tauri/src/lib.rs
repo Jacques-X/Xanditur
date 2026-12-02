@@ -5,6 +5,7 @@ mod presentations;
 mod release_update;
 mod remote;
 mod ui_loader;
+mod video_poster;
 
 use tauri::Manager;
 
@@ -64,6 +65,7 @@ pub fn run() {
             release_update::update_clear_result,
             ui_loader::interface_ready,
             ui_loader::reload_interface,
+            video_poster::video_poster,
         ])
         .run(context)
         .expect("Żball fil-bidu ta' Xanditur");

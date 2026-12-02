@@ -3,7 +3,7 @@
 // never paths: the files themselves are never served (src-tauri/logic/src/remote.rs).
 
 /** The state for the phones. `startedAt` is the presentation's start (epoch ms) or null. */
-export function remoteState(slides, nav, startedAt = null) {
+export function remoteState(slides, nav, startedAt = null, aspect = 16 / 9) {
   const cur = slides[nav.index];
   return {
     index: nav.index,
@@ -12,6 +12,7 @@ export function remoteState(slides, nav, startedAt = null) {
     playing: nav.playing,
     isVideo: cur?.kind === 'video',
     startedAt,
+    aspect: Math.round((aspect > 0 ? aspect : 16 / 9) * 1000) / 1000, // the output display's shape, for the phone's frames
     title: cur?.title ?? '',
     notes: cur?.notes ?? '',
     slides: slides.map((s) => ({ t: s.title, k: s.kind })),

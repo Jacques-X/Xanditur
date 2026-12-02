@@ -26,3 +26,9 @@ test('the output window gets what it draws and nothing private', () => {
   const none = outputState([], { index: 0, count: 0, black: false, playing: false });
   assert.deepEqual([none.black, none.slide], [true, null]);
 });
+
+test('remoteState carries the output shape, 16:9 by default', () => {
+  const nav = { index: 0, count: 1, black: false, playing: false };
+  assert.equal(remoteState([{ title: 'a', kind: 'pdf' }], nav).aspect, 1.778);
+  assert.equal(remoteState([{ title: 'a', kind: 'pdf' }], nav, null, 4 / 3).aspect, 1.333);
+});

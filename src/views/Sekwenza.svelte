@@ -146,7 +146,7 @@
             <div class="main">
               <button class="grip" type="button" title={SK.grip} aria-label={SK.grip} onpointerdown={(e) => grab(e, i)}><Icon name="grip" size={16} /></button>
               <span class="num tnum muted">{i + 1}</span>
-              <div class="pic"><Thumb slide={asSlide(it)} width={160} missing={miss} /></div>
+              <div class="pic"><Thumb slide={asSlide(it)} bare missing={miss} /></div>
               <div class="info">
                 <span class="nm truncate" title={it.path}>{it.name}</span>
                 <span class="sub muted small truncate">
@@ -214,7 +214,7 @@
   .grip { border: 0; background: none; color: var(--muted); padding: 6px 2px; cursor: grab; touch-action: none; border-radius: 6px; }
   .grip:hover { color: var(--fg); background: var(--hover); }
   .num { width: 22px; text-align: right; font-size: 12px; }
-  .pic { width: 112px; flex-shrink: 0; }
+  .pic { width: 112px; height: 72px; flex-shrink: 0; display: grid; place-items: center; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .nm { font-weight: 600; max-width: 100%; }
   .sub { display: flex; align-items: center; gap: 4px; max-width: 100%; }
