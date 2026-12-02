@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { refreshSlides, addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
+import { refreshSlides, relinkItems, isDeck, addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
 
 let n = 0;
 const id = () => `id${++n}`;
@@ -128,4 +128,30 @@ test('refreshSlides takes the notes and options edited while presenting, keeps t
   assert.equal(r[0].auto, 5);
   assert.equal(r[2].video.loop, true);
   assert.equal(refreshSlides(slides, [])[0], slides[0]);
+});
+
+test('decks are set aside for conversion, not skipped', () => {
+  let n = 0;
+  const r = addPaths([], ['/a/Show.key', '/a/b.pptx', '/a/c.png', '/a/d.txt'], () => `i${n++}`);
+  assert.deepEqual(r.decks, ['/a/Show.key', '/a/b.pptx']);
+  assert.deepEqual(r.skipped, ['/a/d.txt']);
+  assert.equal(r.added.length, 1);
+  assert.ok(isDeck('/x/A.KEY') && !isDeck('/x/a.pdf'));
+});
+
+test('a converted PDF keeps its source; other items never get one', () => {
+  assert.equal(cleanItem({ path: '/data/converted/Show-ab.pdf', source: '/a/Show.key' }, 'i').source, '/a/Show.key');
+  assert.equal('source' in cleanItem({ path: '/a/x.png', source: '/a/Show.key' }, 'i'), false);
+  assert.equal('source' in cleanItem({ path: '/a/x.pdf', source: '' }, 'i'), false);
+});
+
+test('relinkItems moves only missing items that were found, by file name', () => {
+  const items = [
+    { id: '1', path: '/old/Festa.PDF' }, { id: '2', path: '/old/b.png' }, { id: '3', path: '/here/c.png' },
+  ];
+  const gone = new Set(['/old/Festa.PDF', '/old/b.png']);
+  const r = relinkItems(items, (p) => gone.has(p), { 'festa.pdf': '/new/Festa.PDF', 'c.png': '/new/c.png' });
+  assert.equal(r.fixed, 1);
+  assert.deepEqual(r.items.map((i) => i.path), ['/new/Festa.PDF', '/old/b.png', '/here/c.png']);
+  assert.equal(relinkItems(items, () => false, {}).items, items);
 });

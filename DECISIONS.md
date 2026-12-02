@@ -105,3 +105,23 @@ and `'wasm-unsafe-eval'`. **Unverified on a Mac** (README → Current limitation
 (`src/styles/tokens.css`, the phone page in `src-tauri/logic/assets/remote.html`) are the same set shifted to purple
 (light accent `#5B1E8C`, hover `#48176F`; dark accent `#B99BEA`, fill `#6D28A8`). **Why:** the two apps read as one family
 at a glance in the Dock, and the colour tells them apart. Keep the two files' colours in step.
+
+### Export is a plain folder, import uses it in place
+**Decision (2026-12-02):** *Export…* writes `<name>/sequence.json` + `files/` (copies, relative paths), not a zip or a
+package. *Import…* reads it and points at the files in that folder; nothing is copied again. **Why:** a folder opens in
+Finder, copies to a USB stick (FAT/exFAT-safe names), can be fixed by hand, and a 4 GB video is not zipped and unzipped.
+Import refuses absolute and `..` paths so a crafted `sequence.json` cannot point outside its folder.
+
+### Relink by file name
+**Decision (2026-12-02):** missing files are found by **name** (case ignored) under a folder the user picks, up to 8
+levels and 200 000 entries, nearer folders first, skipping hidden folders and app bundles. **Why:** the usual cause is a
+folder that moved or a USB stick with another name; names survive that. Renamed files need *Sib…* on their row.
+
+### Keynote / PowerPoint through the installed apps, PDFs in app data
+**Decision (2026-12-02):** a deck is turned into a PDF by Keynote (it also opens PowerPoint files), else LibreOffice,
+else PowerPoint, driven by AppleScript / the command line; the PDF goes to `<app data>/converted/` named by a hash of
+path + size + mtime, and the item remembers the deck as `source` (*Erġa' kkonverti*). **Why:** no converter of our own
+can match Keynote's rendering; the user's folder is never written to; an unchanged deck is not converted twice.
+Trade-off: animations, builds and embedded videos are lost (a PDF is still pictures), and the first run asks for the
+macOS Automation permission.
+

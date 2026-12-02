@@ -1,4 +1,5 @@
 mod components;
+mod files;
 mod output;
 mod platform;
 mod presentations;
@@ -66,6 +67,10 @@ pub fn run() {
             ui_loader::interface_ready,
             ui_loader::reload_interface,
             video_poster::video_poster,
+            files::export_show,
+            files::import_show,
+            files::find_files,
+            files::convert_deck,
         ])
         .run(context)
         .expect("Żball fil-bidu ta' Xanditur");

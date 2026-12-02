@@ -1,7 +1,8 @@
 // The playlist ("Sekwenza"): pure functions over a presentation. No Tauri, no DOM; tested in playlist.test.mjs.
 //
 // presentation = { id, name, created, updated, items: Item[] }
-// Item = { id, path, name, kind: 'pdf' | 'image' | 'video', pages, notes, auto, video: { autoplay, loop, atEnd } }
+// Item = { id, path, name, kind: 'pdf' | 'image' | 'video', pages, notes, auto, video: { autoplay, loop, atEnd }, source? }
+//   source PDF made from a Keynote / PowerPoint file: that file's path (the PDF lives in the app data folder)
 //   pages  PDF only: the page count once it is known (0 = not known yet; one slide until it is)
 //   auto   image / PDF page: advance by itself after this many seconds (0 = off)
 //   video.atEnd  'wait' | 'next'
@@ -14,6 +15,9 @@ export const KINDS = {
   video: ['mp4', 'mov', 'm4v'],
 };
 export const ACCEPTED = Object.values(KINDS).flat();
+/** Keynote / PowerPoint / OpenDocument presentations: turned into a PDF when added (src-tauri/src/files.rs). */
+export const DECKS = ['key', 'pptx', 'ppt', 'odp'];
+export const isDeck = (path) => DECKS.includes(ext(path));
 
 /** 'pdf' | 'image' | 'video' for a path, or '' when the type is not supported. */
 export function kindOf(path) {
@@ -61,6 +65,7 @@ export function cleanItem(raw, fallbackId) {
       loop: v.loop === true,
       atEnd: AT_END.includes(v.atEnd) ? v.atEnd : 'wait',
     },
+    ...(kind === 'pdf' && typeof raw.source === 'string' && raw.source ? { source: raw.source } : {}),
   };
 }
 
@@ -87,18 +92,21 @@ export function cleanPresentation(raw) {
 
 /**
  * Add dropped or picked paths at the end (or at `at`). Duplicates of a path are allowed (the same file twice is a
- * choice). → { items, added, skipped }: `skipped` are the paths whose type is not supported.
+ * choice). → { items, added, skipped, decks }: `skipped` are the paths whose type is not supported, `decks` the
+ * Keynote / PowerPoint files, which the caller converts to PDF first.
  */
 export function addPaths(items, paths, makeId, at = items.length) {
   const added = [];
   const skipped = [];
+  const decks = [];
   for (const p of paths || []) {
     if (typeof p !== 'string' || !p) continue;
+    if (isDeck(p)) { decks.push(p); continue; }
     if (!kindOf(p)) { skipped.push(p); continue; }
     added.push(newItem(p, makeId()));
   }
   const i = Math.min(Math.max(0, at), items.length);
-  return { items: [...items.slice(0, i), ...added, ...items.slice(i)], added, skipped };
+  return { items: [...items.slice(0, i), ...added, ...items.slice(i)], added, skipped, decks };
 }
 
 /** Move the item at `from` so that it ends up at index `to` (both in 0..n-1). Out of range changes nothing. */
@@ -161,6 +169,22 @@ export function refreshSlides(slides, items) {
     if (!it) return s;
     return { ...s, notes: it.notes, auto: s.kind === 'video' ? 0 : it.auto, video: s.kind === 'video' ? it.video : null };
   });
+}
+
+/**
+ * Point missing files at where they were found. `isMissing(path)` says which are missing; `found` maps a lowercased
+ * file name to its new full path (from `find_files`). → { items, fixed } (fixed = how many items changed).
+ */
+export function relinkItems(items, isMissing, found) {
+  let fixed = 0;
+  const out = items.map((it) => {
+    if (!isMissing(it.path)) return it;
+    const to = found?.[basename(it.path).toLowerCase()];
+    if (!to || to === it.path) return it;
+    fixed++;
+    return { ...it, path: to };
+  });
+  return { items: fixed ? out : items, fixed };
 }
 
 /** Slide number (0-based) of the first slide of an item. */

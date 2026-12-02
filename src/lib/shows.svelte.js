@@ -77,6 +77,17 @@ export async function duplicateShow(id) {
   return copy;
 }
 
+/** A sequence read from an exported folder (`import_show`): a new sequence with new ids, saved and listed first. */
+export async function importShow(raw) {
+  const now = Date.now();
+  const show = cleanPresentation({ ...raw, id: makeId('s'), name: raw?.name || HOME.newName, created: now, updated: now });
+  if (!show) return null;
+  show.items = show.items.map((it) => ({ ...it, id: makeId('i') }));
+  shows.items.unshift(show);
+  await write(show);
+  return show;
+}
+
 /** Delete, and offer Undo in the toast (the data is put back as it was). */
 export async function deleteShow(id) {
   const s = showById(id);

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the app's Info.plist by Tauri. macOS shows this when Xanditur first asks Keynote or PowerPoint
+       to turn a presentation into a PDF (src-tauri/src/files.rs). -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Xanditur uses Keynote or PowerPoint to turn a presentation into a PDF slide by slide.</string>
+</dict>
+</plist>

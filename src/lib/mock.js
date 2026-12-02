@@ -77,6 +77,10 @@ const handlers = {
   files_exist: ({ paths }) => paths.map((p) => !/Nieqes/.test(p)),
   allow_file: () => null,
   allow_folder: () => null,
+  export_show: ({ show }) => ({ folder: `/Mock/Export/${show.name}`, copied: show.items.length, missing: [] }),
+  import_show: () => ({ name: 'Importata', items: [{ path: '/Mock/Banda.png' }, { path: '/Mock/Festa.pdf', pages: 3 }] }),
+  find_files: () => ({ 'nieqes.png': '/Mock/Banda.png' }),
+  convert_deck: () => '/Mock/Festa.pdf',
   reveal_in_finder: ({ path }) => console.info('[mock] reveal', path),
   displays_list: () => [
     { key: 'Built-in@0,0', name: 'Built-in Retina', x: 0, y: 0, width: 1512, height: 982, scale: 2, main: true },

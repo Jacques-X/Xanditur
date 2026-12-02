@@ -7,10 +7,10 @@
   import { shows, showById, saveShow, makeId, missing, checkFiles } from '../lib/shows.svelte.js';
   import { startPresenting, refreshFromShow } from '../lib/presenter.svelte.js';
   import { pageCount } from '../lib/pdf.js';
-  import { allowFile, invoke, onDragDrop, openDialog } from '../lib/tauri.js';
-  import { ACCEPTED, addPaths, duplicate, move, remove, targetIndex, update } from '../show/playlist.js';
+  import { allowFile, allowFolder, invoke, listen, onDragDrop, openDialog } from '../lib/tauri.js';
+  import { ACCEPTED, DECKS, addPaths, duplicate, move, newItem, relinkItems, remove, targetIndex, update } from '../show/playlist.js';
   import { friendlyError, SK, HOME } from '../strings.js';
-  import { dirname } from '../lib/paths.js';
+  import { basename, dirname } from '../lib/paths.js';
 
   let { active } = $props();
 
@@ -20,6 +20,8 @@
   let dragging = $state(false);     // files are over the window
   let rows = $state([]);            // row elements, for reordering
   let drag = $state(null);          // { from, to } while a row is dragged with the pointer
+  let exporting = $state(null);     // { done, total } while an export copies files
+  let converting = $state(0);       // Keynote / PowerPoint files being turned into PDFs
 
   // A sequence opening: look at its files, and learn the page count of PDFs that have none yet.
   $effect(() => {
@@ -53,6 +55,7 @@
     if (!s || !paths?.length) return;
     const r = addPaths(s.items, paths, () => makeId('i'));
     if (r.skipped.length) toast(SK.skipped(r.skipped.length), 'warn');
+    if (r.decks.length) convertDecks(s, r.decks); // in the background; each PDF is added when it is ready
     if (!r.added.length) return;
     s.items = r.items;
     saveShow(s);
@@ -62,9 +65,101 @@
     for (const it of r.added.filter((i) => i.kind === 'pdf' && !missing[i.path])) await learnPages(s, it.id, it.path);
   }
 
+  // Keynote / PowerPoint → PDF (in the app data folder; the deck is only read), then added like any PDF.
+  async function convertDecks(s, decks) {
+    for (const deck of decks) {
+      converting++;
+      toast(SK.converting(basename(deck)));
+      try {
+        const pdf = await invoke('convert_deck', { path: deck });
+        const it = { ...newItem(pdf, makeId('i')), name: basename(deck), source: deck };
+        s.items = [...s.items, it];
+        saveShow(s);
+        toast(SK.converted(basename(deck)), 'ok');
+        await allowFile(pdf);
+        await learnPages(s, it.id, pdf);
+      } catch (e) {
+        toast(`${SK.convertFailed(basename(deck))} ${friendlyError(e?.message || e)}`, 'error');
+      } finally { converting--; }
+    }
+  }
+  async function reconvert(it) {
+    const s = show;
+    if (!s || !it.source) return;
+    converting++;
+    toast(SK.converting(basename(it.source)));
+    try {
+      const pdf = await invoke('convert_deck', { path: it.source });
+      s.items = update(s.items, it.id, { path: pdf, pages: 0 });
+      saveShow(s);
+      await allowFile(pdf);
+      await checkFiles(s);
+      await learnPages(s, it.id, pdf);
+      toast(SK.converted(basename(it.source)), 'ok');
+    } catch (e) {
+      toast(`${SK.convertFailed(basename(it.source))} ${friendlyError(e?.message || e)}`, 'error');
+    } finally { converting--; }
+  }
+
+  // Export: the sequence and a copy of every file in one new folder, to take to another Mac or a USB stick.
+  async function exportShow() {
+    const s = show;
+    if (!s || exporting) return;
+    try {
+      const dest = await openDialog({ directory: true, multiple: false, title: SK.exportTitle });
+      if (!dest || Array.isArray(dest)) return;
+      exporting = { done: 0, total: s.items.length };
+      const un = await listen('export://progress', (p) => { exporting = { done: p.done, total: p.total }; });
+      try {
+        const r = await invoke('export_show', { dest, show: JSON.parse(JSON.stringify(s)) });
+        toast(SK.exported(r.copied), 'ok', { label: SK.showFolder, onClick: () => reveal(r.folder) });
+        if (r.missing?.length) toast(SK.exportMissing(r.missing.length), 'warn');
+      } finally { un(); }
+    } catch (e) {
+      toast(`${SK.exportFailed} ${friendlyError(e?.message || e)}`, 'error');
+    } finally { exporting = null; }
+  }
+
+  // Relink: the files moved. Look in a folder (and its subfolders) for every missing file, by name.
+  async function relinkFrom(folder) {
+    const s = show;
+    if (!s) return;
+    const lost = s.items.filter((i) => missing[i.path]);
+    if (!lost.length) return;
+    const names = [...new Set(lost.map((i) => basename(i.path)))];
+    const found = await invoke('find_files', { folder, names });
+    const r = relinkItems(s.items, (p) => !!missing[p], found);
+    if (r.fixed) {
+      s.items = r.items;
+      saveShow(s);
+      await allowFolder(folder);
+      await checkFiles(s);
+    }
+    toast(SK.relinked(r.fixed, lost.length), r.fixed ? 'ok' : 'warn');
+  }
+  async function relinkAll() {
+    try {
+      const dir = await openDialog({ directory: true, multiple: false, title: SK.relinkAllTitle });
+      if (dir && !Array.isArray(dir)) await relinkFrom(dir);
+    } catch (e) { toast(friendlyError(e?.message || e), 'error'); }
+  }
+  // One file: point at it, then look in its folder for the other missing ones too (usually they moved together).
+  async function relinkOne(it) {
+    const s = show;
+    try {
+      const file = await openDialog({ multiple: false, title: SK.relinkOneTitle, filters: [{ name: SK.pickFilter, extensions: [...ACCEPTED, ...DECKS] }] });
+      if (!file || Array.isArray(file)) return;
+      s.items = s.items.map((x) => (x.id === it.id ? { ...x, path: file } : x));
+      saveShow(s);
+      await allowFile(file);
+      await checkFiles(s);
+      if (s.items.some((i) => missing[i.path])) await relinkFrom(dirname(file));
+    } catch (e) { toast(friendlyError(e?.message || e), 'error'); }
+  }
+
   async function pick() {
     try {
-      const chosen = await openDialog({ multiple: true, title: SK.pickTitle, filters: [{ name: SK.pickFilter, extensions: ACCEPTED }] });
+      const chosen = await openDialog({ multiple: true, title: SK.pickTitle, filters: [{ name: SK.pickFilter, extensions: [...ACCEPTED, ...DECKS] }] });
       const list = Array.isArray(chosen) ? chosen : chosen ? [chosen] : [];
       await add(list);
     } catch (e) { toast(friendlyError(e?.message || e), 'error'); }
@@ -123,8 +218,17 @@
     <div class="bar">
       <input class="input name" type="text" value={show.name} placeholder={HOME.newName} aria-label={SK.name} oninput={rename} />
       <span class="muted small">{HOME.files(show.items.length)}</span>
-      {#if gone}<span class="pill warn"><Icon name="warn" size={12} />{SK.missingCount(gone)}</span>{/if}
+      {#if gone}
+        <span class="pill warn"><Icon name="warn" size={12} />{SK.missingCount(gone)}</span>
+        <button class="btn sm" type="button" onclick={relinkAll}><Icon name="search" size={13} />{SK.relinkAll}</button>
+      {/if}
+      {#if converting}<span class="pill"><span class="spin"></span>PDF…</span>{/if}
       <span class="spacer"></span>
+      {#if exporting}
+        <span class="pill tnum"><span class="spin"></span>{SK.exporting(exporting.done, exporting.total)}</span>
+      {:else}
+        <button class="btn ghost" type="button" disabled={!show.items.length} onclick={exportShow}><Icon name="export" size={14} />{SK.export}</button>
+      {/if}
       <button class="btn" type="button" onclick={pick}><Icon name="plus" size={14} />{SK.addFiles}</button>
       <button class="btn primary" type="button" disabled={!show.items.length || app.presenting} onclick={() => startPresenting(show)}><Icon name="play" size={14} />{SK.present}</button>
     </div>
@@ -152,7 +256,12 @@
                 <span class="sub muted small truncate">
                   <Icon name={kindIcon[it.kind]} size={12} /> {SK.kind[it.kind]}{#if it.kind === 'pdf' && it.pages} · {SK.pages(it.pages)}{/if} · {dirname(it.path)}
                 </span>
-                {#if miss}<span class="pill warn"><Icon name="warn" size={12} />{SK.missing}</span>{/if}
+                {#if miss}
+                  <span class="missrow">
+                    <span class="pill warn"><Icon name="warn" size={12} />{SK.missing}</span>
+                    <button class="btn sm" type="button" onclick={() => relinkOne(it)}>{SK.relinkOne}</button>
+                  </span>
+                {/if}
               </div>
               <div class="acts">
                 <button class="btn sm ghost" type="button" aria-expanded={openOptions === it.id} onclick={() => (openOptions = openOptions === it.id ? '' : it.id)}><Icon name="sliders" size={14} />{SK.options}</button>
@@ -163,6 +272,12 @@
             </div>
             {#if openOptions === it.id}
               <div class="opts">
+                {#if it.source}
+                  <div class="field src">
+                    <span class="help">{SK.convertedFrom} <span class="mono">{basename(it.source)}</span></span>
+                    <button class="btn sm" type="button" disabled={converting > 0} onclick={() => reconvert(it)}>{SK.reconvert}</button>
+                  </div>
+                {/if}
                 <label class="field">
                   <span class="label">{SK.notes}</span>
                   <textarea class="textarea" rows="3" value={it.notes} oninput={(e) => change(it.id, { notes: e.currentTarget.value })}></textarea>
@@ -229,6 +344,10 @@
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 4px 16px 14px 48px; border-top: 1px solid var(--line-soft); margin-top: 2px; padding-top: 12px; }
   .opts .field-row { gap: 10px; }
   .narrow { width: 110px; }
+  .missrow { display: flex; align-items: center; gap: 8px; }
+  .src { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; display: flex; }
+  .spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .drop { margin-top: 8px; padding: 56px 24px; border-style: dashed; border-width: 2px; border-color: var(--line-strong); }
   .drop :global(svg) { color: var(--accent-fg); }
   .dropzone { position: fixed; inset: 52px 0 0; z-index: 40; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); border: 2px dashed var(--accent); pointer-events: none; }

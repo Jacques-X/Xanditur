@@ -38,11 +38,11 @@ To use a phone: click **Remote (phone)** in the presenter view (it starts the re
 
 | Area | What it does |
 |------|--------------|
-| **Home** | Your sequences (newest first), create, open, duplicate, delete (with Undo) |
-| **Sekwenza** | Drag files from Finder; reorder rows by dragging; remove; duplicate; add with a file dialog. Per slide: notes; video: autoplay (on by default), loop, at the end *wait* or *next*; image/PDF: advance by itself after N seconds. Files are referenced by path, never copied. A missing file is marked in the list (never an error) |
+| **Home** | Your sequences (newest first), create, open, duplicate, delete (with Undo), **Import…** a folder made by Export |
+| **Sekwenza** | Drag files from Finder; reorder rows by dragging; remove; duplicate; add with a file dialog. Per slide: notes; video: autoplay (on by default), loop, at the end *wait* or *next*; image/PDF: advance by itself after N seconds. Files are referenced by path, never copied. A missing file is marked in the list (never an error). **Sib il-files…** looks in a folder (and its subfolders, by file name) for every missing file at once; **Sib…** on a row points at one file and then looks in its folder for the rest. **Export…** makes one folder with `sequence.json` and a copy of every file, for another Mac or a USB stick. **Keynote / PowerPoint** (`.key`, `.pptx`, `.ppt`, `.odp`) become a PDF when added (Keynote, else LibreOffice, else PowerPoint, whichever is installed); *Erġa' kkonverti* in Options after the deck changed |
 | **Output window** | A black second window, fullscreen on the chosen display (default: the display that is not the main one), letterboxed, crossfade 0 or 200 ms. Video plays here only |
 | **Presenter view** | Current and next slide, `n / N`, elapsed timer, clock, notes, filmstrip to jump. Keys below |
-| **Remote** | *Ixxandir* starts a small server while presenting; the phone gets big Next/Previous, black, current and next thumbnail, notes, timer, the slide list, and video play/pause |
+| **Remote** | *Remote (phone)* starts a small server while presenting; the phone gets big Next/Previous, black, current and next thumbnail, notes, timer, the slide list, and video play/pause |
 | **Settings** | Output display, crossfade, theme (follows the system), shortcuts, updates card |
 | **Anywhere** | `⌘K` finds screens, settings and sequences; `⌘,` Settings; `⌘1/2/3` Home, Sekwenza, Preżentazzjoni |
 
@@ -66,7 +66,9 @@ To use a phone: click **Remote (phone)** in the presenter view (it starts the re
 - **Sequences**: one JSON file per sequence in `~/Library/Application Support/app.xanditur.desktop/presentations/<id>.json` (written atomically, newest `updated` first). It holds paths, not files.
 - **Settings** (theme, display, crossfade): the web view's local storage, read defensively.
 - **Components folder**: `~/Library/Application Support/app.xanditur.desktop/components/` (see In-app updates).
-- The app never writes to, moves or changes the files a sequence names.
+- **Converted decks**: `~/Library/Application Support/app.xanditur.desktop/converted/<name>-<hash>.pdf` (hash of path, size and modified time, so a changed deck gives a new PDF and an unchanged one is not converted again). The item keeps the deck's path as `source`.
+- **Export folder**: `<name>/sequence.json` (`format: "xanditur-sequence"`, `version: 1`, paths relative: `files/<name>`) + `files/` (each file once; same names get ` (2)`). Import refuses paths that are absolute or contain `..`, and uses the files where they are (in that folder).
+- The app never writes to, moves or changes the files a sequence names (export and conversion only read them).
 
 ### Presenting
 
@@ -95,7 +97,7 @@ A server (`axum` 0.7, in `src-tauri/logic/src/remote.rs`) exists **only while pr
 `presentations_list`, `presentation_save`, `presentation_delete`, `files_exist` · `allow_file`, `allow_folder`, `reveal_in_finder` ·
 `displays_list`, `output_open`, `output_close` · `remote_start`, `remote_stop`, `remote_status`, `remote_publish`, `remote_set_thumb`,
 `remote_clear_thumbs` · `components_status`, `interface_ready`, `reload_interface` · `update_status`, `update_install`, `update_restart`,
-`update_clear_result`. `CORE_API` (in `src-tauri/src/components.rs`) is the version of this set.
+`update_clear_result` · `video_poster` · `export_show` (progress event `export://progress`), `import_show`, `find_files`, `convert_deck`. `CORE_API` (in `src-tauri/src/components.rs`) is the version of this set.
 
 ### Build internals
 
@@ -132,13 +134,13 @@ No fonts are downloaded: the interface uses the system fonts.
 
 ## Current limitations
 
-- **The Mac build has not been run yet.** The code was written and tested in a Linux sandbox: `npm test` and `npm run build` pass, the Tauri-free Rust crate passes `cargo test`, but the Tauri app crate was **never compiled** (no web view libraries there) and the UI was never opened in a real browser or in the app. Expect compile errors and small visual bugs on the first `npm run tauri dev`.
+- The whole Rust workspace compiles and passes `cargo test` on Linux (with the GTK/WebKit libraries); the Mac build runs (`npm run tauri dev`). Converting Keynote / PowerPoint files, export to a USB stick and relinking have not been tried on a real Mac yet; the PowerPoint path (AppleScript `save … as save as PDF`) is the least certain, and PowerPoint's sandbox may ask for access to the folder.
 - Unverified on a Mac: the macOS fullscreen behaviour of the output window on a second display (Spaces); video with sound starting by itself in WKWebView (autoplay policy); the pdf.js worker under the Tauri asset store; the first-run firewall prompt for the remote.
 - The remote works on a trusted local network. It is plain HTTP and WebSocket, protected by the random token, private-address check and the fact that it runs only while presenting; it is not for the internet and not for networks where strangers can sniff traffic.
 - Notes are per file, not per PDF page.
 - Supported types: PDF, JPG, PNG, WEBP, GIF (shown as a still image), MP4, MOV, M4V. What WebKit cannot decode (some HEVC or ProRes files) shows as an error on the slide.
-- Files are referenced by path: moving or renaming them in Finder breaks a sequence until they are put back (a warning shows which). `Esporta` (copy everything into one folder) is planned, not built.
-- No transitions beyond a crossfade; no editing of slides; no PPTX or Keynote import; no Windows.
+- Files are referenced by path: moving them in Finder breaks a sequence until they are found again (**Sib il-files…**); renaming them needs **Sib…** on each row, because the search is by name.
+- No transitions beyond a crossfade; no editing of slides; Keynote / PowerPoint only through a PDF (no animations or builds; videos inside a deck are lost); no Windows.
 - The app is ad-hoc signed and not notarized; a manual first install may need right-click → Open.
 - Update progress, restart and the helper script are tested on Linux with a fake `open`; the real swap of a signed `.app` on macOS is untested.
 
