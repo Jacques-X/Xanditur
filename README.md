@@ -32,7 +32,7 @@ npm run build:local     # build and install into /Applications/Xanditur.app
 ```
 
 Then: **Home → Sekwenza ġdida**, drag PDFs, images and videos from Finder into the window, reorder them, **Preżentazzjoni → Ibda**.
-To use a phone: switch on **Ixxandir** in the presenter view, scan the QR code (same Wi-Fi), allow incoming connections if macOS asks.
+To use a phone: click **Remote (phone)** in the presenter view (it starts the remote and shows a dialog with the QR code and link; closing the dialog leaves it on, the button shows how many phones are connected, **Itfi r-remote** in the dialog turns it off), scan the QR code (same Wi-Fi), and choose **Allow** if macOS asks about incoming connections. On the phone the buttons sit in a bar at the bottom; swipe the pictures left/right for next/previous; the slide list is folded away so a stray tap cannot jump; a red bar shows when the connection drops.
 
 ## Features
 

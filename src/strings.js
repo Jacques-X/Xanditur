@@ -54,6 +54,7 @@ export const HOME = {
 export const SK = {
   name: 'Isem is-sekwenza',
   addFiles: 'Żid files…',
+  addMore: 'Waqqa\' hawn aktar files, jew ikklikkja biex tagħżel',
   pickTitle: 'Agħżel files',
   pickFilter: 'PDF, images u videos',
   present: 'Ippreżenta',
@@ -140,6 +141,9 @@ export const RM = {
   noNetwork: 'Ma nstabx network lokali. Qabbad il-Wi-Fi u erġa\' pprova.',
   failed: 'Ma stajtx nibda r-remote.',
   copy: 'Ikkopja l-link',
+  stop: 'Itfi r-remote',
+  done: 'Lest',
+  starting: 'Qed jibda r-remote…',
   copied: 'Il-link ġie kkupjat.',
   only: 'Jaħdem biss waqt il-preżentazzjoni, fuq in-network lokali, bil-link li fih it-token.',
   firewall: 'Jekk il-Mac jistaqsi dwar “incoming connections”, agħżel Allow.',

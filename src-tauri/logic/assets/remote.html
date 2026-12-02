@@ -17,25 +17,37 @@
   header .t { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   .dot { width: 9px; height: 9px; border-radius: 5px; background: #c2410c; }
   .dot.on { background: var(--ok); }
-  main { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
-  .thumbs { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
+  main { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 16px; }
+  #ui { display: flex; flex-direction: column; gap: 12px; }
+  #ui[hidden] { display: none; }
+  /* The buttons live at the bottom, in reach of a thumb, and never scroll away. */
+  footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); display: grid; gap: 10px; }
+  footer[hidden] { display: none; }
+  .lost { background: #c2410c; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 10px; }
+  .lost[hidden] { display: none; }
+  .thumbs { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; align-items: start; touch-action: pan-y; }
   .thumb { background: #000; border-radius: 8px; aspect-ratio: var(--a, 1.778); overflow: hidden; position: relative; border: 1px solid var(--line); }
-  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .thumb span { position: absolute; left: 6px; top: 4px; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #000; }
-  .title { font-weight: 600; }
-  .notes { white-space: pre-wrap; color: var(--fg); background: var(--soft); border-radius: 10px; padding: 10px 12px; max-height: 28vh; overflow-y: auto; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .thumb span { z-index: 1; position: absolute; left: 6px; top: 4px; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #000; }
+  .title { font-weight: 600; margin: 0; }
+  .notes { white-space: pre-wrap; color: var(--fg); background: var(--soft); border-radius: 10px; padding: 12px 14px; font-size: 17px; line-height: 1.45; }
   .notes:empty { display: none; }
   .row { display: grid; gap: 10px; }
   .nav { grid-template-columns: 1fr 2fr; }
   .more { grid-template-columns: 1fr 1fr; }
   button { font: inherit; color: var(--fg); border: 1px solid var(--line); background: var(--card); border-radius: 12px; min-height: 52px; font-weight: 600; touch-action: manipulation; }
   button:active { filter: brightness(.92); }
-  button.big { min-height: 96px; font-size: 22px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button.big { min-height: 84px; font-size: 22px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   button.on { border-color: var(--accent); background: var(--soft); }
   button:disabled { opacity: .45; }
-  h2 { font-size: 13px; margin: 6px 0 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  li { display: flex; gap: 10px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--card); }
+  details { border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+  summary { padding: 12px 14px; font-weight: 600; color: var(--muted); list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '›'; float: right; transition: transform .15s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  li { display: flex; gap: 10px; padding: 13px 14px; border-bottom: 1px solid var(--line); background: var(--card); min-width: 0; }
+  li .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   li:last-child { border-bottom: 0; }
   li.cur { background: var(--soft); font-weight: 600; }
   li .k { color: var(--muted); font-size: 12px; margin-left: auto; }
@@ -45,6 +57,7 @@
 </head>
 <body>
 <header><span class="dot" id="dot"></span><span class="n" id="n">Xanditur</span><span class="t" id="timer"></span></header>
+<div class="lost" id="lost" hidden>Il-konnessjoni nqatgħet. Qed nerġa’ nipprova…</div>
 <main id="main">
   <p class="msg" id="msg">Qed nikkonnettja…</p>
   <div id="ui" hidden>
@@ -54,12 +67,13 @@
     </div>
     <p class="title" id="title"></p>
     <div class="notes" id="notes"></div>
-    <div class="row nav"><button id="prev">‹ Qabel</button><button id="nextBtn" class="big">Li jmiss ›</button></div>
-    <div class="row more"><button id="black">Black screen</button><button id="play">Play / Pause</button></div>
-    <h2>Slides</h2>
-    <ol id="list"></ol>
+    <details id="slides"><summary>Slides</summary><ol id="list"></ol></details>
   </div>
 </main>
+<footer id="controls" hidden>
+  <div class="row nav"><button id="prev">‹ Qabel</button><button id="nextBtn" class="big">Li jmiss ›</button></div>
+  <div class="row more"><button id="black">Black screen</button><button id="play">Play / Pause</button></div>
+</footer>
 <script>
 (function () {
   var token = new URLSearchParams(location.search).get('t') || '';
@@ -82,7 +96,7 @@
   }
   function render() {
     if (!state) return;
-    $('msg').hidden = true; $('ui').hidden = false;
+    $('msg').hidden = true; $('ui').hidden = false; $('controls').hidden = false;
     if (state.aspect > 0) document.documentElement.style.setProperty('--a', String(state.aspect));
     $('n').textContent = (state.index + 1) + ' / ' + state.count;
     $('title').textContent = state.title || '';
@@ -93,6 +107,7 @@
     $('nextBtn').disabled = state.index >= state.count - 1;
     $('black').className = state.black ? 'on' : '';
     $('play').hidden = !state.isVideo;
+    document.querySelector('.more').style.gridTemplateColumns = state.isVideo ? '1fr 1fr' : '1fr';
     $('play').className = state.playing ? 'on' : '';
     var ol = $('list'), slides = state.slides || [];
     if (ol.childElementCount !== slides.length) {
@@ -101,7 +116,7 @@
         var li = document.createElement('li');
         li.innerHTML = '<span class="i"></span><span class="t"></span><span class="k"></span>';
         li.children[0].textContent = i + 1; li.children[1].textContent = s.t || ''; li.children[2].textContent = KIND[s.k] || '';
-        li.addEventListener('click', function () { send({ cmd: 'goto', index: i }); });
+        li.addEventListener('click', function () { send({ cmd: 'goto', index: i }); $('slides').open = false; });
         ol.appendChild(li);
       });
     }
@@ -111,10 +126,11 @@
   function connect() {
     var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
     ws = new WebSocket(proto + location.host + '/ws?t=' + encodeURIComponent(token));
-    ws.onopen = function () { retry = 0; $('dot').className = 'dot on'; if (!state) $('msg').textContent = 'Qed nistenna lill-preżentazzjoni…'; };
+    ws.onopen = function () { retry = 0; $('dot').className = 'dot on'; $('lost').hidden = true; if (!state) $('msg').textContent = 'Qed nistenna lill-preżentazzjoni…'; };
     ws.onmessage = function (e) { try { var m = JSON.parse(e.data); if (m.type === 'state') { state = m; render(); } } catch (x) {} };
     ws.onclose = function () {
       $('dot').className = 'dot';
+      if (state) $('lost').hidden = false;
       if (!state) { $('msg').hidden = false; $('msg').textContent = 'Il-konnessjoni nqatgħet. Qed nerġa’ nipprova…'; }
       retry = Math.min(retry + 1, 6);
       setTimeout(connect, 500 * retry);
@@ -124,6 +140,16 @@
   $('nextBtn').onclick = function () { send({ cmd: 'next' }); };
   $('black').onclick = function () { send({ cmd: 'black' }); };
   $('play').onclick = function () { send({ cmd: state && state.playing ? 'pause' : 'play' }); };
+  // Swipe left / right on the pictures: next / previous.
+  (function () {
+    var x0 = null, y0 = 0, el = document.querySelector('.thumbs');
+    el.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (x0 == null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) send({ cmd: dx < 0 ? 'next' : 'prev' });
+    }, { passive: true });
+  })();
   tick = setInterval(clock, 1000);
   if (!token) { $('msg').textContent = 'Din il-link ma fihiex it-token. Agħmel scan tal-QR code mill-ġdid.'; } else { connect(); }
 })();

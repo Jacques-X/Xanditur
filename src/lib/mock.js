@@ -35,7 +35,17 @@ export function makePdf(lines) {
   return out;
 }
 
-const svg = (label, hue) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="hsl(${hue},45%,32%)"/><text x="640" y="380" font-size="72" font-family="sans-serif" fill="#fff" text-anchor="middle">${label}</text></svg>`)}`;
+// A PNG drawn on a canvas (WebKit's createImageBitmap does not accept SVG, so an SVG sample never shows).
+const svg = (label, hue) => {
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 900;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 1600, 900);
+  g.addColorStop(0, `hsl(${hue} 55% 38%)`); g.addColorStop(1, `hsl(${(hue + 40) % 360} 55% 18%)`);
+  x.fillStyle = g; x.fillRect(0, 0, 1600, 900);
+  x.fillStyle = '#fff'; x.font = '700 120px -apple-system, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(label, 800, 450);
+  return c.toDataURL('image/png');
+};
 
 const SAMPLES = {
   '/Mock/Festa.pdf': () => `data:application/pdf;base64,${btoa(makePdf(['Festa - paġna 1', 'Festa - paġna 2', 'Festa - paġna 3']))}`,

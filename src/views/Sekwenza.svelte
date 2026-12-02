@@ -156,8 +156,6 @@
               </div>
               <div class="acts">
                 <button class="btn sm ghost" type="button" aria-expanded={openOptions === it.id} onclick={() => (openOptions = openOptions === it.id ? '' : it.id)}><Icon name="sliders" size={14} />{SK.options}</button>
-                <button class="btn sm ghost icon" type="button" title={SK.up} aria-label={SK.up} disabled={i === 0} onclick={() => moveBy(i, -1)}><Icon name="up" size={14} /></button>
-                <button class="btn sm ghost icon" type="button" title={SK.down} aria-label={SK.down} disabled={i === show.items.length - 1} onclick={() => moveBy(i, 1)}><Icon name="down" size={14} /></button>
                 <button class="btn sm ghost icon" type="button" title={SK.duplicate} aria-label={SK.duplicate} onclick={() => dup(it.id)}><Icon name="copy" size={14} /></button>
                 <button class="btn sm ghost icon" type="button" title={SK.reveal} aria-label={SK.reveal} onclick={() => reveal(it.path)}><Icon name="folder" size={14} /></button>
                 <button class="btn sm ghost icon" type="button" title={SK.remove} aria-label={SK.remove} onclick={() => del(it.id)}><Icon name="trash" size={14} /></button>
@@ -192,6 +190,9 @@
             {/if}
           </li>
         {/each}
+        <li class="add-more">
+          <button class="more" type="button" onclick={pick}><Icon name="plus" size={14} />{SK.addMore}</button>
+        </li>
       </ol>
     {/if}
   </div>
@@ -210,16 +211,22 @@
   .row.over { box-shadow: 0 -3px 0 0 var(--accent); }
   .row.lifted { opacity: .55; }
   .row.miss { border-color: var(--warn); background: color-mix(in srgb, var(--warn-bg) 55%, var(--card)); }
-  .main { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+  .main { display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 6px; min-height: 64px; }
   .grip { border: 0; background: none; color: var(--muted); padding: 6px 2px; cursor: grab; touch-action: none; border-radius: 6px; }
   .grip:hover { color: var(--fg); background: var(--hover); }
   .num { width: 22px; text-align: right; font-size: 12px; }
-  .pic { width: 112px; height: 72px; flex-shrink: 0; display: grid; place-items: center; }
+  .pic { width: 96px; height: 54px; flex-shrink: 0; display: grid; place-items: center; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .nm { font-weight: 600; max-width: 100%; }
   .sub { display: flex; align-items: center; gap: 4px; max-width: 100%; }
   .acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 4px 16px 14px 56px; border-top: 1px solid var(--line-soft); margin-top: 2px; padding-top: 12px; }
+  /* The icon actions stay out of the way until the row is pointed at or focused; Options and missing rows always show. */
+  .acts .icon { opacity: 0; transition: opacity .12s; }
+  .row:hover .acts .icon, .row:focus-within .acts .icon, .row.miss .acts .icon { opacity: 1; }
+  .add-more { list-style: none; }
+  .more { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border: 1.5px dashed var(--line-strong); border-radius: 12px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+  .more:hover { color: var(--fg); border-color: var(--accent); background: var(--accent-soft); }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 4px 16px 14px 48px; border-top: 1px solid var(--line-soft); margin-top: 2px; padding-top: 12px; }
   .opts .field-row { gap: 10px; }
   .narrow { width: 110px; }
   .drop { margin-top: 8px; padding: 56px 24px; border-style: dashed; border-width: 2px; border-color: var(--line-strong); }

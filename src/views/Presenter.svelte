@@ -3,6 +3,7 @@
   // the notes, a filmstrip to jump, the keys, and the phone remote. The output window shows the slide itself.
   import Icon from '../components/Icon.svelte';
   import Thumb from '../components/Thumb.svelte';
+  import Modal from '../components/Modal.svelte';
   import { app, go, toast } from '../lib/app.svelte.js';
   import { pres, dispatch, askStop, toggleRemote, currentShow } from '../lib/presenter.svelte.js';
   import { clock } from '../show/nav.js';
@@ -17,7 +18,15 @@
   const isVideo = $derived(cur?.kind === 'video');
   const aspect = $derived(pres.output.aspect || 16 / 9); // the output display's shape: every preview uses it
   let strip = $state();
-  let live = $state(); // the muted copy of the output's video, so the presenter sees it move
+  let live = $state();
+  let remoteOpen = $state(false); // the QR dialog; closing it leaves the remote on
+
+  // The Remote button: turn it on if needed and show the QR. Turning it off is inside the dialog.
+  async function openRemote() {
+    if (!pres.remote.running && !pres.remote.busy) await toggleRemote();
+    remoteOpen = true;
+  }
+  async function stopRemote() { remoteOpen = false; if (pres.remote.running) await toggleRemote(); } // the muted copy of the output's video, so the presenter sees it move
 
   // Follow the output: play/pause with it, and jump when it is more than half a second away.
   $effect(() => {
@@ -94,25 +103,6 @@
           <div class="label"><strong>{PR.notes}</strong></div>
           <div class="notes-text">{#if cur?.notes}{cur.notes}{:else}<span class="muted">{PR.noNotes}</span>{/if}</div>
         </section>
-        {#if pres.remote.running || pres.remote.error}
-          <div class="remote card">
-            {#if pres.remote.running}
-              <div class="qr" aria-label="QR code">{@html pres.remote.qr}</div>
-              <div class="rinfo">
-                <strong>{RM.on} · {RM.phones(pres.remote.clients)}</strong>
-                <span>{RM.scan}</span>
-                <span class="muted small">{RM.url}</span>
-                <code class="mono url">{pres.remote.url}</code>
-                <div class="field-row">
-                  <button class="btn sm" type="button" onclick={copyUrl}><Icon name="copy" size={13} />{RM.copy}</button>
-                </div>
-                <span class="muted small">{RM.only}</span>
-                <span class="muted small">{RM.firewall}</span>
-              </div>
-            {/if}
-            {#if pres.remote.error}<div class="notice danger" role="alert">{pres.remote.error}</div>{/if}
-          </div>
-        {/if}
       </aside>
     </div>
 
@@ -126,7 +116,10 @@
         </button>
       {/if}
       <span class="spacer"></span>
-      <button class="chip" type="button" aria-pressed={pres.remote.running} disabled={pres.remote.busy} onclick={toggleRemote}><Icon name="phone" size={14} />{RM.toggle}</button>
+      <button class="chip" type="button" aria-pressed={pres.remote.running} disabled={pres.remote.busy} onclick={openRemote}>
+        <Icon name="phone" size={14} />{RM.toggle}
+        {#if pres.remote.running}<span class="count-dot tnum" title={RM.phones(pres.remote.clients)}>{pres.remote.clients}</span>{/if}
+      </button>
       <button class="btn danger" type="button" onclick={askStop}><Icon name="stop" size={14} />{PR.stop}</button>
     </div>
 
@@ -142,6 +135,33 @@
     </div>
     <p class="keys muted small">{PR.keys}</p>
   </div>
+
+  {#if remoteOpen}
+    <Modal title={RM.title} width={560} onclose={() => (remoteOpen = false)}>
+      <div class="remote">
+        {#if pres.remote.running}
+          <div class="qr" aria-label="QR code">{@html pres.remote.qr}</div>
+          <div class="rinfo">
+            <strong class="status"><span class="live-dot" class:on={pres.remote.clients > 0}></span>{RM.phones(pres.remote.clients)}</strong>
+            <span>{RM.scan}</span>
+            <span class="muted small">{RM.url}</span>
+            <code class="mono url">{pres.remote.url}</code>
+            <button class="btn sm" type="button" onclick={copyUrl}><Icon name="copy" size={13} />{RM.copy}</button>
+            <span class="muted small">{RM.only}</span>
+            <span class="muted small">{RM.firewall}</span>
+          </div>
+        {:else if pres.remote.busy}
+          <p class="muted">{RM.starting}</p>
+        {/if}
+        {#if pres.remote.error}<div class="notice danger" role="alert">{pres.remote.error}</div>{/if}
+      </div>
+      {#snippet footer()}
+        {#if pres.remote.running}<button class="btn ghost danger-text" type="button" onclick={stopRemote}><Icon name="stop" size={13} />{RM.stop}</button>{/if}
+        <span class="spacer"></span>
+        <button class="btn primary" type="button" onclick={() => (remoteOpen = false)}>{RM.done}</button>
+      {/snippet}
+    </Modal>
+  {/if}
 {/if}
 
 <style>
@@ -167,10 +187,15 @@
   .notes { flex: 1; min-height: 90px; }
   .notes-text { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; -webkit-user-select: text; user-select: text; }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .remote { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px; align-items: flex-start; flex-shrink: 0; }
-  .qr { width: 132px; height: 132px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 6px; }
+  .remote { display: flex; gap: 20px; align-items: flex-start; }
+  .qr { width: 200px; height: 200px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 6px; }
   .qr :global(svg) { width: 100%; height: 100%; display: block; }
-  .rinfo { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-width: 0; }
+  .status { display: flex; align-items: center; gap: 8px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--muted); }
+  .live-dot.on { background: var(--ok); }
+  .count-dot { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent-fill); color: var(--on-accent); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; margin-left: 2px; }
+  .danger-text { color: var(--danger-fg); }
+  .rinfo { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
   .url { word-break: break-all; -webkit-user-select: text; user-select: text; }
   .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; flex-shrink: 0; }
   .frame { position: relative; flex: 0 0 auto; width: calc(72px * var(--a, 1.778) + 10px); padding: 3px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--fg); }
