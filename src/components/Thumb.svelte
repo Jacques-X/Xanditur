@@ -55,7 +55,8 @@
   /* Absolutely placed (not a grid item, where WebKit ignores height: 100%), scaled to fit the box. */
   .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
   /* Bare: the picture at its own shape, centred in the parent's space, framed by its own edge. */
-  .thumb.bare { height: 100%; background: none; border: 0; border-radius: 0; overflow: visible; display: flex; align-items: center; justify-content: center; }
+  /* Pinned to the parent's box (which must be position: relative with a fixed size): percentages then always resolve. */
+  .thumb.bare { position: absolute; inset: 0; width: auto; background: none; border: 0; border-radius: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .thumb.bare img { position: static; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 4px; border: 1px solid var(--line); background: #000; }
   .thumb.bare .ph { width: 100%; height: 100%; background: var(--bg-sunken); border-radius: 4px; border: 1px solid var(--line); }
   .ph { color: var(--muted); display: grid; place-items: center; }

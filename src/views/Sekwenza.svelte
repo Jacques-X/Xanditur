@@ -215,7 +215,7 @@
   .grip { border: 0; background: none; color: var(--muted); padding: 6px 2px; cursor: grab; touch-action: none; border-radius: 6px; }
   .grip:hover { color: var(--fg); background: var(--hover); }
   .num { width: 22px; text-align: right; font-size: 12px; }
-  .pic { width: 96px; height: 54px; flex-shrink: 0; display: grid; place-items: center; }
+  .pic { position: relative; width: 96px; height: 54px; flex-shrink: 0; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .nm { font-weight: 600; max-width: 100%; }
   .sub { display: flex; align-items: center; gap: 4px; max-width: 100%; }
