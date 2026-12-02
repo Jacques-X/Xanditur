@@ -14,7 +14,9 @@
     url = ''; failed = false;
     if (!s || gone || !box) return;
     let dead = false;
-    const draw = () => slideThumbUrl(s, w).then((u) => { if (!dead) url = u; }).catch(() => { if (!dead) failed = true; });
+    // Drawn at the screen's pixel density (2× on Retina), shown at the box's CSS size.
+    const px = Math.round(w * Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1));
+    const draw = () => slideThumbUrl(s, px).then((u) => { if (!dead) url = u; }).catch(() => { if (!dead) failed = true; });
     if (typeof IntersectionObserver === 'undefined') { draw(); return () => { dead = true; }; }
     const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); draw(); } }, { rootMargin: '200px' });
     io.observe(box);

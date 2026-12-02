@@ -49,9 +49,11 @@
 
     <div class="stage">
       <section class="now" aria-label={PR.now}>
-        <div class="big-thumb" class:black={pres.nav.black}>
-          {#key cur?.key}<Thumb slide={cur} width={960} missing={cur && missing[cur.path]} />{/key}
-          {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
+        <div class="fitbox">
+          <div class="big-thumb" class:black={pres.nav.black}>
+            {#key cur?.key}<Thumb slide={cur} width={1440} missing={cur && missing[cur.path]} />{/key}
+            {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
+          </div>
         </div>
         <div class="label"><strong>{PR.now}</strong><span class="muted truncate">{cur?.title}</span>
           {#if cur && missing[cur.path]}<span class="pill warn"><Icon name="warn" size={12} />{PR.missingSlide}</span>{/if}
@@ -73,6 +75,25 @@
           <div class="label"><strong>{PR.notes}</strong></div>
           <div class="notes-text">{#if cur?.notes}{cur.notes}{:else}<span class="muted">{PR.noNotes}</span>{/if}</div>
         </section>
+        {#if pres.remote.running || pres.remote.error}
+          <div class="remote card">
+            {#if pres.remote.running}
+              <div class="qr" aria-label="QR code">{@html pres.remote.qr}</div>
+              <div class="rinfo">
+                <strong>{RM.on} · {RM.phones(pres.remote.clients)}</strong>
+                <span>{RM.scan}</span>
+                <span class="muted small">{RM.url}</span>
+                <code class="mono url">{pres.remote.url}</code>
+                <div class="field-row">
+                  <button class="btn sm" type="button" onclick={copyUrl}><Icon name="copy" size={13} />{RM.copy}</button>
+                </div>
+                <span class="muted small">{RM.only}</span>
+                <span class="muted small">{RM.firewall}</span>
+              </div>
+            {/if}
+            {#if pres.remote.error}<div class="notice danger" role="alert">{pres.remote.error}</div>{/if}
+          </div>
+        {/if}
       </aside>
     </div>
 
@@ -90,25 +111,6 @@
       <button class="btn danger" type="button" onclick={askStop}><Icon name="stop" size={14} />{PR.stop}</button>
     </div>
 
-    {#if pres.remote.running || pres.remote.error}
-      <div class="remote card">
-        {#if pres.remote.running}
-          <div class="qr" aria-label="QR code">{@html pres.remote.qr}</div>
-          <div class="rinfo">
-            <strong>{RM.on} · {RM.phones(pres.remote.clients)}</strong>
-            <span>{RM.scan}</span>
-            <span class="muted small">{RM.url}</span>
-            <code class="mono url">{pres.remote.url}</code>
-            <div class="field-row">
-              <button class="btn sm" type="button" onclick={copyUrl}><Icon name="copy" size={13} />{RM.copy}</button>
-            </div>
-            <span class="muted small">{RM.only}</span>
-            <span class="muted small">{RM.firewall}</span>
-          </div>
-        {/if}
-        {#if pres.remote.error}<div class="notice danger" role="alert">{pres.remote.error}</div>{/if}
-      </div>
-    {/if}
 
     <div class="strip" bind:this={strip} aria-label={PR.filmstrip}>
       {#each pres.slides as s, i (s.key)}
@@ -131,18 +133,21 @@
   .big { font-size: 18px; font-weight: 650; }
   .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1.3fr); gap: 16px; }
   .now, .side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .side { overflow: auto; }
   .side section { display: flex; flex-direction: column; gap: 6px; }
   .label { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .big-thumb { position: relative; width: 100%; max-height: 100%; }
+  /* The current slide fits the space left (16:9 box, as large as width and height allow), never past it. */
+  .fitbox { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+  .big-thumb { position: relative; width: min(100cqw, calc(100cqh * 16 / 9)); }
   .big-thumb.black { filter: brightness(.35); }
   .blk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
   .vid { display: flex; align-items: center; gap: 6px; }
   .lastbox { aspect-ratio: 16 / 9; display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 6px; }
-  .notes { flex: 1; min-height: 0; }
+  .notes { flex: 1; min-height: 90px; }
   .notes-text { flex: 1; min-height: 0; overflow: auto; white-space: pre-wrap; background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; -webkit-user-select: text; user-select: text; }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .remote { display: flex; gap: 18px; padding: 14px; align-items: flex-start; }
-  .qr { width: 168px; height: 168px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 6px; }
+  .remote { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px; align-items: flex-start; flex-shrink: 0; }
+  .qr { width: 132px; height: 132px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 6px; }
   .qr :global(svg) { width: 100%; height: 100%; display: block; }
   .rinfo { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-width: 0; }
   .url { word-break: break-all; -webkit-user-select: text; user-select: text; }

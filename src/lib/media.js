@@ -3,19 +3,19 @@
 import { fileSrc } from './tauri.js';
 import { renderPage } from './pdf.js';
 
-function loadImage(src) {
-  return new Promise((ok, fail) => {
-    const img = new Image();
-    img.onload = () => ok(img);
-    img.onerror = () => fail(new Error('image'));
-    img.src = src;
-  });
+// Read through fetch → createImageBitmap, never an <img> on the asset URL: WebKit marks a canvas that drew such an
+// <img> as tainted and toBlob() then throws (the same rule as Banditur's album cover).
+async function loadImage(src) {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return createImageBitmap(await res.blob());
 }
 
 function firstFrame(src) {
   return new Promise((ok, fail) => {
     const v = document.createElement('video');
     v.muted = true; v.preload = 'auto'; v.playsInline = true;
+    v.crossOrigin = 'anonymous'; // or the canvas is tainted; only on this hidden element, never on a visible <video>
     const done = (fn, x) => { v.removeAttribute('src'); v.load(); fn(x); };
     v.onloadeddata = () => { v.currentTime = Math.min(0.1, (v.duration || 1) / 2); };
     v.onseeked = () => done(ok, v);
@@ -39,7 +39,7 @@ export async function slideCanvas(slide, width, height = Math.round(width * 9 / 
   let sw; let sh;
   if (slide.kind === 'image') {
     source = await loadImage(fileSrc(slide.path));
-    sw = source.naturalWidth; sh = source.naturalHeight;
+    sw = source.width; sh = source.height;
   } else {
     source = await firstFrame(fileSrc(slide.path));
     sw = source.videoWidth; sh = source.videoHeight;
@@ -48,6 +48,7 @@ export async function slideCanvas(slide, width, height = Math.round(width * 9 / 
   canvas.width = Math.max(1, Math.round(sw * k));
   canvas.height = Math.max(1, Math.round(sh * k));
   canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+  source.close?.();
   return canvas;
 }
 
