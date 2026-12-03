@@ -76,11 +76,21 @@ pub(crate) fn remote_publish(state: State<'_, RemoteState>, data: serde_json::Va
     }
 }
 
-/// The picture (a JPEG made by the interface) the phones get for slide `index`.
+/// The picture (a JPEG made by the interface) the phones get for a slide. The JPEG is the raw request body and the
+/// slide's index is the `x-index` header: a JSON array of numbers would cost far more for ~100 kB.
 #[tauri::command]
-pub(crate) fn remote_set_thumb(state: State<'_, RemoteState>, index: usize, data: Vec<u8>) -> Result<(), String> {
+pub(crate) fn remote_set_thumb(state: State<'_, RemoteState>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let index: usize = request
+        .headers()
+        .get("x-index")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
+        .ok_or("x-index nieqes.")?;
+    let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+        return Err("Il-JPEG irid jasal bħala bytes.".into());
+    };
     match state.handle.lock().map_err(|e| e.to_string())?.as_ref() {
-        Some(h) => h.set_thumb(index, data),
+        Some(h) => h.set_thumb(index, data.clone()),
         None => Ok(()),
     }
 }

@@ -73,8 +73,9 @@
       <section class="now" aria-label={PR.now}>
         <div class="fitbox" style:--a={aspect}>
           <div class="big-thumb" class:black={pres.nav.black}>
+            <!-- Not keyed: the old picture stays until the new one is ready (and it usually is: drawn ahead). -->
+            <Thumb slide={cur} {aspect} eager ahead={[pres.slides[pres.nav.index + 1], pres.slides[pres.nav.index - 1], pres.slides[pres.nav.index + 2]]} missing={cur && missing[cur.path]} />
             {#key cur?.key}
-              <Thumb slide={cur} {aspect} missing={cur && missing[cur.path]} />
               {#if isVideo && !missing[cur.path]}
                 <!-- svelte-ignore a11y_media_has_caption -->
                 <video class="live" bind:this={live} src={fileSrc(cur.path)} muted playsinline preload="auto" loop={!!cur.video?.loop}></video>
@@ -97,7 +98,7 @@
       <aside class="side">
         <section aria-label={PR.next}>
           <div class="label"><strong>{PR.next}</strong>{#if nxt}<span class="muted truncate">{nxt.title}</span>{/if}</div>
-          {#if nxt}<Thumb slide={nxt} {aspect} missing={missing[nxt.path]} />{:else}<div class="lastbox muted" style:aspect-ratio={aspect}>{PR.last}</div>{/if}
+          {#if nxt}<Thumb slide={nxt} {aspect} eager ahead={[pres.slides[pres.nav.index + 2], pres.slides[pres.nav.index + 3]]} missing={missing[nxt.path]} />{:else}<div class="lastbox muted" style:aspect-ratio={aspect}>{PR.last}</div>{/if}
         </section>
         <section class="notes" aria-label={PR.notes}>
           <div class="label"><strong>{PR.notes}</strong></div>

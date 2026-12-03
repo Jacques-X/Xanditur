@@ -8,7 +8,9 @@
   import { slideThumbUrl } from '../lib/media.js';
   import { drawSize } from '../lib/thumbsize.js';
 
-  let { slide, missing = false, label = '', aspect = 16 / 9, bare = false } = $props();
+  //   eager:  draw at once (no waiting for the box to scroll into view): the presenter's own boxes.
+  //   ahead:  slides to draw in the background at the same size once this one is shown, so moving to them is instant.
+  let { slide, missing = false, label = '', aspect = 16 / 9, bare = false, eager = false, ahead = [] } = $props();
   let url = $state('');
   let failed = $state(false);
   let box = $state();
@@ -27,7 +29,7 @@
     measure();
     const io = typeof IntersectionObserver === 'undefined' ? null
       : new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { seen = true; io.disconnect(); } }, { rootMargin: '200px' });
-    if (io) io.observe(el); else seen = true;
+    if (io && !eager) io.observe(el); else seen = true;
     return () => { clearTimeout(t); ro?.disconnect(); io?.disconnect(); };
   });
 
@@ -38,7 +40,14 @@
     if (!s || gone) { url = ''; return; }
     if (!seen || !z) return;
     let dead = false;
-    slideThumbUrl(s, z.w, z.h).then((u) => { if (!dead) url = u; }).catch(() => { if (!dead) { url = ''; failed = true; } });
+    const later = ahead.filter(Boolean);
+    slideThumbUrl(s, z.w, z.h)
+      .then((u) => { if (!dead) url = u; })
+      .catch(() => { if (!dead) { url = ''; failed = true; } })
+      .then(async () => {
+        // One at a time, and only while this box still shows the same slide: never in the way of the current one.
+        for (const n of later) { if (dead) return; await slideThumbUrl(n, z.w, z.h).catch(() => {}); }
+      });
     return () => { dead = true; };
   });
 </script>

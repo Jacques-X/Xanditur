@@ -191,7 +191,9 @@ async function sendThumbs() {
     const s = pres.slides[i];
     let bytes;
     try { bytes = await slideJpeg(s); } catch { bytes = await placeholderJpeg(s.title); }
-    try { await invoke('remote_set_thumb', { index: i, data: Array.from(bytes) }); } catch { return; }
+    // The bytes as the request body (raw IPC), not a JSON array of numbers: ~100× less work for a 100 kB JPEG.
+    try { await invoke('remote_set_thumb', bytes, { headers: { 'x-index': String(i) } }); } catch { return; }
+    await new Promise((r) => setTimeout(r, 40)); // leave room for the presenter's own drawing
   }
 }
 
