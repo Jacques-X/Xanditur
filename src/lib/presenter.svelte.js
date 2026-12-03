@@ -9,7 +9,7 @@ import { checkFiles, flushShows, saveShow, showById } from './shows.svelte.js';
 import { pageCount } from './pdf.js';
 import { placeholderJpeg, slideJpeg } from './media.js';
 import { STAGE } from './thumbsize.js';
-import { expandSlides, update, refreshSlides } from '../show/playlist.js';
+import { expandSlides, update, refreshSlides, moveFileAt } from '../show/playlist.js';
 import { autoSeconds, fromRemote, initNav, keyAction, reduce, resolve } from '../show/nav.js';
 import { outputState, remoteState } from '../show/remote-state.js';
 import { pickDisplay, sharesDisplay, displayLabel } from '../show/displays.js';
@@ -182,12 +182,14 @@ export async function startRemote() {
 }
 
 /** The phones' pictures, current and next first. A slide that cannot be drawn gets a grey one. */
+let thumbRound = 0; // a new round (after a reorder) stops the one before
 async function sendThumbs() {
+  const round = ++thumbRound;
   const order = [...pres.slides.keys()];
   const from = pres.nav.index;
   order.sort((a, b) => Math.abs(a - from - 0.25) - Math.abs(b - from - 0.25));
   for (const i of order) {
-    if (!pres.remote.running) return;
+    if (!pres.remote.running || round !== thumbRound) return;
     const s = pres.slides[i];
     let bytes;
     try { bytes = await slideJpeg(s); } catch { bytes = await placeholderJpeg(s.title); }
@@ -212,6 +214,24 @@ export async function toggleRemote() {
 }
 
 export const currentShow = () => showById(pres.showId);
+
+/**
+ * Reorder during the presentation (the presenter's filmstrip): the file of slide `from` goes where the file of slide
+ * `to` is, the sequence is saved, the slide on screen stays on screen, and the phones get the new order.
+ */
+export function reorderLive(from, to) {
+  const show = currentShow();
+  if (!pres.running || !show) return;
+  const r = moveFileAt(show.items, pres.slides, from, to, pres.slides[pres.nav.index]?.key);
+  if (!r) return;
+  show.items = r.items;
+  saveShow(show);
+  pres.slides = r.slides;
+  pres.nav = { ...pres.nav, index: r.index, count: r.slides.length };
+  pushOutput();
+  pushRemote();
+  if (pres.remote.running) { invoke('remote_clear_thumbs').catch(() => {}); sendThumbs(); }
+}
 
 /** Notes and options edited in Sekwenza while this show is presenting reach the presenter and the phones at once. */
 export function refreshFromShow(show) {

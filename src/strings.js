@@ -140,6 +140,7 @@ export const PR = {
   outputFailed: 'Ma stajtx niftaħ l-output.',
   missingSlide: 'Fajl nieqes',
   filmstrip: 'Slides',
+  reorder: 'Ikklikkja biex tmur għal dan is-slide · karr biex tbiddel l-ordni (il-file kollu)',
   keys: '→ Space PageDown: li jmiss · ← PageUp: qabel · B: black screen · Home/End · Esc: waqqaf',
   allowFailed: 'Ma stajtx nippermetti l-file.',
 };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { refreshSlides, relinkItems, isDeck, addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
+import { moveFileAt, refreshSlides, relinkItems, isDeck, addPaths, cleanItem, cleanPresentation, targetIndex, duplicate, expandSlides, firstSlideOf, kindOf, move, remove, update } from './playlist.js';
 
 let n = 0;
 const id = () => `id${++n}`;
@@ -154,4 +154,22 @@ test('relinkItems moves only missing items that were found, by file name', () =>
   assert.equal(r.fixed, 1);
   assert.deepEqual(r.items.map((i) => i.path), ['/new/Festa.PDF', '/old/b.png', '/here/c.png']);
   assert.equal(relinkItems(items, () => false, {}).items, items);
+});
+
+test('moveFileAt moves a whole file and keeps the current slide', () => {
+  const items = [
+    { id: 'a', kind: 'image', path: '/a.png', name: 'a.png', notes: '', auto: 0 },
+    { id: 'p', kind: 'pdf', pages: 3, path: '/p.pdf', name: 'p.pdf', notes: '', auto: 0 },
+    { id: 'v', kind: 'video', path: '/v.mp4', name: 'v.mp4', notes: '', auto: 0, video: { autoplay: true, loop: false, atEnd: 'wait' } },
+  ];
+  const slides = expandSlides(items); // a, p1, p2, p3, v
+  // Drag the video (slide 4) onto the PDF's 2nd page (slide 2): the video goes before the PDF; p:2 stays current.
+  const r = moveFileAt(items, slides, 4, 2, 'p:2');
+  assert.deepEqual(r.items.map((i) => i.id), ['a', 'v', 'p']);
+  assert.deepEqual(r.slides.map((s) => s.key), ['a:1', 'v:1', 'p:1', 'p:2', 'p:3']);
+  assert.equal(r.index, 3);
+  // Dragging the image to the right, onto the video: it goes after it.
+  assert.deepEqual(moveFileAt(items, slides, 0, 4, 'a:1').items.map((i) => i.id), ['p', 'v', 'a']);
+  // Onto a page of its own file: nothing.
+  assert.equal(moveFileAt(items, slides, 1, 3, 'a:1'), null);
 });

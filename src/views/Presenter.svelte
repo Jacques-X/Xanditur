@@ -5,7 +5,7 @@
   import Thumb from '../components/Thumb.svelte';
   import Modal from '../components/Modal.svelte';
   import { app, go, toast } from '../lib/app.svelte.js';
-  import { pres, dispatch, askStop, toggleRemote, currentShow } from '../lib/presenter.svelte.js';
+  import { pres, dispatch, askStop, toggleRemote, currentShow, reorderLive } from '../lib/presenter.svelte.js';
   import { clock } from '../show/nav.js';
   import { missing } from '../lib/shows.svelte.js';
   import { openPath, openUrl, fileSrc } from '../lib/tauri.js';
@@ -18,6 +18,41 @@
   const isVideo = $derived(cur?.kind === 'video');
   const aspect = $derived(pres.output.aspect || 16 / 9); // the output display's shape: every preview uses it
   let strip = $state();
+  let fdrag = $state(null); // { from, to, item } while a filmstrip frame is dragged
+
+  // Filmstrip: a click jumps to the slide; a drag (over 6 px) moves its file. The strip scrolls near its edges.
+  function frameDown(e, i) {
+    if (e.button !== 0) return;
+    const x0 = e.clientX;
+    let moved = false;
+    const nearest = (x) => {
+      let best = i; let d = Infinity;
+      strip.querySelectorAll('.frame').forEach((f, k) => {
+        const b = f.getBoundingClientRect(); const dist = Math.abs((b.left + b.right) / 2 - x);
+        if (dist < d) { d = dist; best = k; }
+      });
+      return best;
+    };
+    const onMove = (ev) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 6) return;
+      moved = true;
+      const b = strip.getBoundingClientRect();
+      if (ev.clientX < b.left + 40) strip.scrollLeft -= 18; else if (ev.clientX > b.right - 40) strip.scrollLeft += 18;
+      fdrag = { from: i, to: nearest(ev.clientX), item: pres.slides[i]?.itemId };
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      const d = fdrag; fdrag = null;
+      if (moved) { if (d) reorderLive(d.from, d.to); }
+      else dispatch({ type: 'goto', index: i });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  }
+  const dropSide = (i) => (!fdrag || pres.slides[i]?.itemId === fdrag.item || fdrag.to !== i ? '' : fdrag.to > fdrag.from ? 'after' : 'before');
   let live = $state();
   let remoteOpen = $state(false); // the QR dialog; closing it leaves the remote on
 
@@ -127,8 +162,11 @@
 
     <div class="strip" bind:this={strip} style:--a={aspect} aria-label={PR.filmstrip}>
       {#each pres.slides as s, i (s.key)}
-        <button type="button" class="frame" class:cur={i === pres.nav.index} data-i={i} aria-label="{i + 1}: {s.title}" aria-current={i === pres.nav.index ? 'true' : undefined}
-                onclick={() => dispatch({ type: 'goto', index: i })}>
+        <button type="button" class="frame" class:cur={i === pres.nav.index} class:lifted={fdrag && s.itemId === fdrag.item}
+                class:before={dropSide(i) === 'before'} class:after={dropSide(i) === 'after'}
+                data-i={i} aria-label="{i + 1}: {s.title}" aria-current={i === pres.nav.index ? 'true' : undefined} title={PR.reorder}
+                onpointerdown={(e) => frameDown(e, i)}
+                onclick={(e) => { if (e.detail === 0) dispatch({ type: 'goto', index: i }); }}>
           <Thumb slide={s} {aspect} missing={missing[s.path]} />
           <span class="fn tnum">{i + 1}</span>
         </button>
@@ -201,6 +239,10 @@
   .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; flex-shrink: 0; }
   .frame { position: relative; flex: 0 0 auto; width: calc(72px * var(--a, 1.778) + 10px); padding: 3px; border: 2px solid transparent; border-radius: 9px; background: none; color: var(--fg); }
   .frame.cur { border-color: var(--accent); background: var(--accent-soft); }
+  .frame { touch-action: none; }
+  .frame.lifted { opacity: .45; }
+  .frame.before { box-shadow: -6px 0 0 -2px var(--accent); }
+  .frame.after { box-shadow: 6px 0 0 -2px var(--accent); }
   .fn { position: absolute; left: 8px; top: 7px; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0,0,0,.6); border-radius: 4px; padding: 1px 4px; }
   .keys { text-align: center; }
   .empty { margin: 60px auto; }

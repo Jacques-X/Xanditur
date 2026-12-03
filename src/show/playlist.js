@@ -208,5 +208,23 @@ export function targetIndex(mids, from, y) {
   return i;
 }
 
+/**
+ * Reorder while presenting: the file of slide `from` goes to where the file of slide `to` is (a PDF moves with all
+ * its pages, as in Sekwenza). The slide with key `keepKey` stays the current one.
+ * → { items, slides, index } or null when nothing moves.
+ */
+export function moveFileAt(items, slides, from, to, keepKey) {
+  const a = slides[from]?.itemId;
+  const b = slides[to]?.itemId;
+  if (!a || !b || a === b) return null;
+  const fi = items.findIndex((x) => x.id === a);
+  const ti = items.findIndex((x) => x.id === b);
+  if (fi < 0 || ti < 0) return null;
+  const moved = move(items, fi, ti);
+  const out = expandSlides(moved);
+  const index = Math.max(0, out.findIndex((s) => s.key === keepKey));
+  return { items: moved, slides: out, index };
+}
+
 /** Short summary for the Home list: "12 slides". */
 export const slideCount = (items) => expandSlides(items).length;
