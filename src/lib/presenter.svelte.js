@@ -15,7 +15,7 @@ import { outputState, remoteState } from '../show/remote-state.js';
 import { pickDisplay, sharesDisplay, displayLabel } from '../show/displays.js';
 import { friendlyError, PR, RM, SK } from '../strings.js';
 
-const idleVideo = () => ({ t: 0, d: 0, playing: false, started: false });
+const idleVideo = () => ({ t: 0, d: 0 });
 
 export const pres = $state({
   running: false,
@@ -162,16 +162,8 @@ function onVideo(e) {
   if (!e || !s || e.key !== s.key) return;   // a late event from a slide we already left
   pres.video.t = Number(e.t) || 0;
   pres.video.d = Number(e.d) || 0;
-  if (e.event === 'playing') {
-    pres.video.playing = true;
-    pres.video.started = true;
-  } else if (e.event === 'pause' || e.event === 'waiting') {
-    pres.video.playing = false;
-  } else if (e.event === 'ended') {
-    pres.video.playing = false;
-    dispatch({ type: 'videoEnded', index: pres.nav.index });
-  } else if (e.event === 'blocked') {
-    pres.video.playing = false;
+  if (e.event === 'ended') dispatch({ type: 'videoEnded', index: pres.nav.index });
+  else if (e.event === 'blocked') {
     toast(PR.blocked, 'warn');
     dispatch({ type: 'pause' });
   }

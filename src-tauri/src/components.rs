@@ -8,7 +8,7 @@ pub(crate) use xanditur_logic::components::{read_installed, Installed};
 
 /// Bumped by hand whenever a Rust command is added or changes shape, so a separately installed interface can tell
 /// whether this core understands it (`ui.json` → `needsCoreApi`; `scripts/lib/components.mjs` reads this line).
-pub(crate) const CORE_API: u32 = 1; // 1: first release: presentations_*, files_exist, displays_list, output_*, remote_*, update_*, allow_*, reveal_in_finder, video_poster, export_show, import_show, find_files, convert_deck (all before the first release, so still 1)
+pub(crate) const CORE_API: u32 = 2; // Shared native playback and the video surface commands.
 
 pub(crate) fn components_base(app: &AppHandle) -> Option<PathBuf> {
     xanditur_logic::components::components_base_for(&app.config().identifier)

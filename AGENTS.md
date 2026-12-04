@@ -59,7 +59,7 @@ Main window (Svelte 5)  ── presenter view, Sekwenza editor, Home, Settings
   |       |-- remote server (axum + WebSocket, only while presenting) <-- phone browser (embedded page, token in the URL)
   |       '-- GitHub Releases --> in-app update (interface + app core)
   '-- events: output://state|ready|key|video, remote://command, update://progress
-Output window (Svelte 5, no chrome) ── draws the current slide, crossfade, plays video
+Output window (Svelte 5, no chrome) ── draws the current slide and controls native video (shared with presenter preview)
 Shared pure Rust: src-tauri/logic (crate xanditur-logic) — no Tauri, tested anywhere
 ```
 
@@ -78,7 +78,7 @@ The phone gets state JSON back through `remote_publish`.
 | All user-facing text | `src/strings.js` (Maltese) |
 | Tauri wrappers | `src/lib/tauri.js` (invoke, events, dialogs, drag-drop, `?mock` hooks); mock data in `src/lib/mock.js` |
 | PDF and image rendering | `src/lib/pdf.js`, `src/lib/media.js` |
-| Rust commands | `src-tauri/src/` (`presentations`, `output`, `remote`, `platform`, `components`, `ui_loader`, `release_update`, `video_poster`, `files` (export / import / find / convert decks; pure part in `logic/src/bundle.rs`)), registered in `lib.rs` |
+| Rust commands | `src-tauri/src/` (`presentations`, `output`, `native_video` (Rust bridge and Objective-C player), `remote`, `platform`, `components`, `ui_loader`, `release_update`, `video_poster`, `files` (export / import / find / convert decks; pure part in `logic/src/bundle.rs`)), registered in `lib.rs` |
 | Rust that needs no window | `src-tauri/logic/src/` (`release`, `download`, `components`, `ui_choice`, `store`, `remote`) and `logic/assets/remote.html` (the phone page) |
 | Build and release scripts | `scripts/` (`build-local.mjs`, `release-pack.mjs`, `lib/pieces.mjs`, `lib/components.mjs`, `lib/release.mjs`) |
 

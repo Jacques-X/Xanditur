@@ -5064,8 +5064,9 @@ dependencies = [
 
 [[package]]
 name = "xanditur"
-version = "1.0.0"
+version = "1.5.0"
 dependencies = [
+ "cc",
  "serde",
  "serde_json",
  "tauri",

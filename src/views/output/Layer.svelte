@@ -1,7 +1,7 @@
 <script>
   // One slide, drawn to fit the window (letterboxed on black): an image, a PDF page or a video.
   import { onMount } from 'svelte';
-  import { fileSrc } from '../../lib/tauri.js';
+  import { fileSrc, isTauri } from '../../lib/tauri.js';
   import { renderPage } from '../../lib/pdf.js';
   import { OUT } from '../../strings.js';
 
@@ -11,7 +11,6 @@
   let canvas = $state();
   let video = $state();
   let lastTime = 0;
-  let firstFrame;
 
   async function drawPdf() {
     if (!canvas) return;
@@ -26,7 +25,6 @@
   }
 
   onMount(() => {
-    if (slide.kind === 'video') return cancelFirstFrame;
     if (slide.kind !== 'pdf') return;
     drawPdf();
     let t;
@@ -47,30 +45,6 @@
     onVideo(slide.key, event, video?.currentTime ?? 0, video?.duration || 0);
   }
 
-  function cancelFirstFrame() {
-    if (firstFrame === undefined) return;
-    video?.cancelVideoFrameCallback(firstFrame);
-    firstFrame = undefined;
-  }
-
-  function started() {
-    cancelFirstFrame();
-    if (!video?.requestVideoFrameCallback) {
-      report('playing');
-      return;
-    }
-    // Let the audience player submit a frame before the presenter starts decoding.
-    firstFrame = video.requestVideoFrameCallback(() => {
-      firstFrame = undefined;
-      report('playing');
-    });
-  }
-
-  function stopped(event) {
-    cancelFirstFrame();
-    report(event);
-  }
-
   const tick = () => {
     const now = Date.now();
     if (now - lastTime > 250 && video) { lastTime = now; report('time'); }
@@ -82,12 +56,11 @@
     <img src={fileSrc(slide.path)} alt="" draggable="false" onerror={() => (failed = OUT.missing)} />
   {:else if slide.kind === 'pdf'}
     <canvas bind:this={canvas}></canvas>
-  {:else}
+  {:else if !isTauri}
     <!-- svelte-ignore a11y_media_has_caption -->
     <video bind:this={video} src={fileSrc(slide.path)} loop={slide.loop} playsinline preload="auto"
-           onplaying={started} onwaiting={() => stopped('waiting')} onpause={() => stopped('pause')}
-           onended={() => stopped('ended')} onloadedmetadata={() => report('time')} ontimeupdate={tick}
-           onerror={() => { failed = OUT.missing; stopped('waiting'); }}></video>
+           onended={() => report('ended')} onloadedmetadata={() => report('time')} ontimeupdate={tick}
+           onerror={() => (failed = OUT.missing)}></video>
   {/if}
   {#if failed}<p class="err">{failed}</p>{/if}
 </div>

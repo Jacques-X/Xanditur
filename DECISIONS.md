@@ -95,10 +95,16 @@ and `'wasm-unsafe-eval'`. **Unverified on a Mac** (README → Current limitation
 
 ---
 
-### Audience playback starts before the presenter preview
+### Audience playback starts before the presenter preview (superseded)
 
 **Decision (2026-12-04):** the muted preview follows the audience player and yields while it buffers. **Why:** the audience
 player has the first chance to load and decode the clip. **Trade-off:** the presenter sees the video slightly later.
+
+### Both windows draw frames from one macOS player
+
+**Decision (2026-12-04):** use one AVFoundation player and share its decoded frames with both windows. **Why:** two media
+elements had independent clocks and duplicated decoding. **Trade-off:** playback uses native macOS layers coordinated with
+the Svelte layout. The app still has one audio output and the presenter can skip frames independently.
 
 ## Maintenance
 

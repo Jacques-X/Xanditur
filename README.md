@@ -40,7 +40,7 @@ To use a phone: click **Remote (phone)** in the presenter view (it starts the re
 |------|--------------|
 | **Home** | Your sequences (newest first), create, open, duplicate, delete (with Undo), **Import…** a folder made by Export |
 | **Sekwenza** | Drag files from Finder; reorder rows by dragging; remove; duplicate; add with a file dialog. Per slide: notes; video: autoplay (on by default), loop, at the end *wait* or *next*; image/PDF: advance by itself after N seconds. Files are referenced by path, never copied. A missing file is marked in the list (never an error). **Sib il-files…** looks in a folder (and its subfolders, by file name) for every missing file at once; **Sib…** on a row points at one file and then looks in its folder for the rest. **Export…** makes one folder with `sequence.json` and a copy of every file, for another Mac or a USB stick. **Keynote / PowerPoint** (`.key`, `.pptx`, `.ppt`, `.odp`) become a PDF when added (Keynote, else LibreOffice, else PowerPoint, whichever is installed); *Erġa' kkonverti* in Options after the deck changed |
-| **Output window** | A black second window, fullscreen on the chosen display (default: the display that is not the main one), letterboxed, crossfade 0 or 200 ms. Video plays here only |
+| **Output window** | A black second window, fullscreen on the chosen display (default: the display that is not the main one), letterboxed, crossfade 0 or 200 ms. Video audio comes from here |
 | **Presenter view** | Current and next slide, `n / N`, elapsed timer, clock, notes, filmstrip: click to jump, **drag to reorder** (the whole file moves, a PDF with all its pages; saved to the sequence; the slide on screen stays on screen; the phones get the new order). Keys below |
 | **Remote** | *Remote (phone)* starts a small server while presenting; the phone gets big Next/Previous, black, current and next thumbnail, notes, timer, the slide list, and video play/pause |
 | **Settings** | Output display, crossfade, theme (follows the system), shortcuts, updates card |
@@ -79,9 +79,9 @@ The state `{ index, count, black, playing }` lives in `nav.js` and changes only 
 controller sends `output://state` to the output window and `remote_publish` to the phones. The output window answers `output://ready`
 when it has drawn and forwards keys (`output://key`), so a clicker works whichever window has focus.
 
-The audience player plays the video with sound and reports its playback state and position through `output://video`. The muted presenter
-preview waits for audience playback, then follows about 350 ms behind, with a shorter delay for clips under 700 ms. It pauses when the
-audience player pauses or buffers.
+On macOS, one AVFoundation player supplies the audio and decoded video frames. One frame is read on the audience display clock and
+submitted to native layers over the audience stage and presenter preview. The presenter can skip a frame if its layer is busy. Browser
+mock mode uses a web video in the output window. The desktop reports position, errors, and end of playback through `output://video`.
 
 ### Remote
 
@@ -99,7 +99,7 @@ A server (`axum` 0.7, in `src-tauri/logic/src/remote.rs`) exists **only while pr
 ### Rust commands
 
 `presentations_list`, `presentation_save`, `presentation_delete`, `files_exist` · `allow_file`, `allow_folder`, `reveal_in_finder` ·
-`displays_list`, `output_open`, `output_close` · `remote_start`, `remote_stop`, `remote_status`, `remote_publish`, `remote_set_thumb`,
+`displays_list`, `output_open`, `output_close`, `video_update`, `video_surface` · `remote_start`, `remote_stop`, `remote_status`, `remote_publish`, `remote_set_thumb`,
 `remote_clear_thumbs` · `components_status`, `interface_ready`, `reload_interface` · `update_status`, `update_install`, `update_restart`,
 `update_clear_result` · `video_poster` · `export_show` (progress event `export://progress`), `import_show`, `find_files`, `convert_deck`. `CORE_API` (in `src-tauri/src/components.rs`) is the version of this set.
 
@@ -139,7 +139,7 @@ No fonts are downloaded: the interface uses the system fonts.
 ## Current limitations
 
 - The whole Rust workspace compiles and passes `cargo test` on Linux (with the GTK/WebKit libraries); the Mac build runs (`npm run tauri dev`). Converting Keynote / PowerPoint files, export to a USB stick and relinking have not been tried on a real Mac yet; the PowerPoint path (AppleScript `save … as save as PDF`) is the least certain, and PowerPoint's sandbox may ask for access to the folder.
-- Unverified on a Mac: the macOS fullscreen behaviour of the output window on a second display (Spaces); video with sound starting by itself in WKWebView (autoplay policy); the pdf.js worker under the Tauri asset store; the first-run firewall prompt for the remote.
+- Unverified on a Mac: the macOS fullscreen behaviour of the output window on a second display (Spaces); the pdf.js worker under the Tauri asset store; the first-run firewall prompt for the remote.
 - The remote works on a trusted local network. It is plain HTTP and WebSocket, protected by the random token, private-address check and the fact that it runs only while presenting; it is not for the internet and not for networks where strangers can sniff traffic.
 - Notes are per file, not per PDF page.
 - Supported types: PDF, JPG, PNG, WEBP, GIF (shown as a still image), MP4, MOV, M4V. What WebKit cannot decode (some HEVC or ProRes files) shows as an error on the slide.

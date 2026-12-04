@@ -1,5 +1,7 @@
 mod components;
 mod files;
+#[cfg(target_os = "macos")]
+mod native_video;
 mod output;
 mod platform;
 mod presentations;
@@ -33,6 +35,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if window.label() == "output" && matches!(event, tauri::WindowEvent::Destroyed) {
+                native_video::close(window.app_handle());
+            }
             // Closing the presenter closes the output window too (otherwise the app would stay open behind it).
             if window.label() == "main" {
                 if let tauri::WindowEvent::CloseRequested { .. } = event {
@@ -53,6 +59,10 @@ pub fn run() {
             output::displays_list,
             output::output_open,
             output::output_close,
+            #[cfg(target_os = "macos")]
+            native_video::video_update,
+            #[cfg(target_os = "macos")]
+            native_video::video_surface,
             remote::remote_start,
             remote::remote_stop,
             remote::remote_status,

@@ -1,6 +1,6 @@
 [package]
 name = "xanditur"
-version = "1.0.0"
+version = "1.5.0"
 edition = "2021"
 build = "build.rs"
 
@@ -17,6 +17,9 @@ crate-type = ["staticlib", "cdylib", "lib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[target.'cfg(target_os = "macos")'.build-dependencies]
+cc = "1"
 
 [dependencies]
 # Everything that can be tested without a window lives in logic/ (README → Native layer).

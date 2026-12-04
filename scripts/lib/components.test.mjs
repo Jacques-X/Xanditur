@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
@@ -56,6 +57,6 @@ test('inline scripts are found, script files are not', () => {
 });
 
 test('CORE_API is read from the real Rust source', () => {
-  const root = new URL('../..', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../..', import.meta.url));
   assert.ok(readCoreApi(root) >= 1);
 });
