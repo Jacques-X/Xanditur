@@ -77,7 +77,11 @@ are counted in a warning and show as a warning slide), allows the files through 
 (`displays_list` → `output_open`; fullscreen only when it is a different display from the presenter's, otherwise a window), and listens to keys, the output window and the phone.
 The state `{ index, count, black, playing }` lives in `nav.js` and changes only through `reduce(state, action, slides)`. After every change the
 controller sends `output://state` to the output window and `remote_publish` to the phones. The output window answers `output://ready`
-when it has drawn, forwards keys (`output://key`) and video events (`output://video`: ended, error), so a clicker works whichever window has focus.
+when it has drawn and forwards keys (`output://key`), so a clicker works whichever window has focus.
+
+The audience player plays the video with sound and reports its playback state and position through `output://video`. The muted presenter
+preview waits for audience playback, then follows about 350 ms behind, with a shorter delay for clips under 700 ms. It pauses when the
+audience player pauses or buffers.
 
 ### Remote
 

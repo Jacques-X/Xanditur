@@ -11,6 +11,7 @@
   let canvas = $state();
   let video = $state();
   let lastTime = 0;
+  let firstFrame;
 
   async function drawPdf() {
     if (!canvas) return;
@@ -25,6 +26,7 @@
   }
 
   onMount(() => {
+    if (slide.kind === 'video') return cancelFirstFrame;
     if (slide.kind !== 'pdf') return;
     drawPdf();
     let t;
@@ -37,13 +39,41 @@
   $effect(() => {
     const v = video; const on = playing;
     if (!v) return;
-    if (on) v.play().catch(() => onVideo('blocked'));
+    if (on) v.play().catch((error) => { if (error.name !== 'AbortError') report('blocked'); });
     else v.pause();
   });
 
+  function report(event) {
+    onVideo(slide.key, event, video?.currentTime ?? 0, video?.duration || 0);
+  }
+
+  function cancelFirstFrame() {
+    if (firstFrame === undefined) return;
+    video?.cancelVideoFrameCallback(firstFrame);
+    firstFrame = undefined;
+  }
+
+  function started() {
+    cancelFirstFrame();
+    if (!video?.requestVideoFrameCallback) {
+      report('playing');
+      return;
+    }
+    // Let the audience player submit a frame before the presenter starts decoding.
+    firstFrame = video.requestVideoFrameCallback(() => {
+      firstFrame = undefined;
+      report('playing');
+    });
+  }
+
+  function stopped(event) {
+    cancelFirstFrame();
+    report(event);
+  }
+
   const tick = () => {
     const now = Date.now();
-    if (now - lastTime > 500 && video) { lastTime = now; onVideo('time', video.currentTime, video.duration || 0); }
+    if (now - lastTime > 250 && video) { lastTime = now; report('time'); }
   };
 </script>
 
@@ -55,7 +85,9 @@
   {:else}
     <!-- svelte-ignore a11y_media_has_caption -->
     <video bind:this={video} src={fileSrc(slide.path)} loop={slide.loop} playsinline preload="auto"
-           onended={() => onVideo('ended')} ontimeupdate={tick} onerror={() => (failed = OUT.missing)}></video>
+           onplaying={started} onwaiting={() => stopped('waiting')} onpause={() => stopped('pause')}
+           onended={() => stopped('ended')} onloadedmetadata={() => report('time')} ontimeupdate={tick}
+           onerror={() => { failed = OUT.missing; stopped('waiting'); }}></video>
   {/if}
   {#if failed}<p class="err">{failed}</p>{/if}
 </div>

@@ -15,6 +15,8 @@ import { outputState, remoteState } from '../show/remote-state.js';
 import { pickDisplay, sharesDisplay, displayLabel } from '../show/displays.js';
 import { friendlyError, PR, RM, SK } from '../strings.js';
 
+const idleVideo = () => ({ t: 0, d: 0, playing: false, started: false });
+
 export const pres = $state({
   running: false,
   showId: '',
@@ -25,7 +27,7 @@ export const pres = $state({
   output: { label: '', shared: false, aspect: STAGE },
   remoteOn: ls.get('xanditur_remote', '0') === '1',   // the Ixxandir switch is remembered
   remote: { running: false, url: '', ip: '', port: 0, qr: '', clients: 0, error: '', busy: false },
-  video: { t: 0, d: 0 },
+  video: idleVideo(),
 });
 
 let unlisten = [];
@@ -59,8 +61,8 @@ export function dispatch(action) {
   if (a.type === 'stop') { askStop(); return; }
   const next = reduce(pres.nav, a, pres.slides);
   if (next === pres.nav) return;
+  if (next.index !== pres.nav.index) pres.video = idleVideo();
   pres.nav = next;
-  pres.video = { t: 0, d: 0 };
   pushOutput();
   pushRemote();
   armAuto();
@@ -117,7 +119,7 @@ export async function startPresenting(show) {
   pres.nav = initNav(slides);
   pres.startedAt = Date.now();
   pres.now = Date.now();
-  pres.video = { t: 0, d: 0 };
+  pres.video = idleVideo();
   pres.running = true;
   app.presenting = true;
   app.busy.presenting = true;
@@ -158,9 +160,21 @@ export { askStop };
 function onVideo(e) {
   const s = current();
   if (!e || !s || e.key !== s.key) return;   // a late event from a slide we already left
-  if (e.event === 'ended') dispatch({ type: 'videoEnded', index: pres.nav.index });
-  else if (e.event === 'blocked') { toast(PR.blocked, 'warn'); dispatch({ type: 'pause' }); }
-  else if (e.event === 'time') pres.video = { t: Number(e.t) || 0, d: Number(e.d) || 0 };
+  pres.video.t = Number(e.t) || 0;
+  pres.video.d = Number(e.d) || 0;
+  if (e.event === 'playing') {
+    pres.video.playing = true;
+    pres.video.started = true;
+  } else if (e.event === 'pause' || e.event === 'waiting') {
+    pres.video.playing = false;
+  } else if (e.event === 'ended') {
+    pres.video.playing = false;
+    dispatch({ type: 'videoEnded', index: pres.nav.index });
+  } else if (e.event === 'blocked') {
+    pres.video.playing = false;
+    toast(PR.blocked, 'warn');
+    dispatch({ type: 'pause' });
+  }
 }
 
 // ── The phone remote ──────────────────────────────────────────────────────────

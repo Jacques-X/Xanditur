@@ -25,7 +25,9 @@
   const keydown = (e) => {
     if (keyAction(e.key)) { e.preventDefault(); emit('output://key', { key: e.key }); }
   };
-  const onVideo = (event, t = 0, d = 0) => emit('output://video', { key: state.slide?.key, event, t, d });
+  const onVideo = (key, event, t, d) => {
+    if (key === state.slide?.key) emit('output://video', { key, event, t, d });
+  };
 </script>
 
 <svelte:window onkeydown={keydown} />

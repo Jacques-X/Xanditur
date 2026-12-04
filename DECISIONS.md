@@ -95,6 +95,11 @@ and `'wasm-unsafe-eval'`. **Unverified on a Mac** (README → Current limitation
 
 ---
 
+### Audience playback starts before the presenter preview
+
+**Decision (2026-12-04):** the muted preview follows the audience player and yields while it buffers. **Why:** the audience
+player has the first chance to load and decode the clip. **Trade-off:** the presenter sees the video slightly later.
+
 ## Maintenance
 
 ### Four documents, `PLAN.md` temporary

@@ -54,6 +54,7 @@
   }
   const dropSide = (i) => (!fdrag || pres.slides[i]?.itemId === fdrag.item || fdrag.to !== i ? '' : fdrag.to > fdrag.from ? 'after' : 'before');
   let live = $state();
+  let loadedPreview = $state();
   let remoteOpen = $state(false); // the QR dialog; closing it leaves the remote on
 
   // The Remote button: turn it on if needed and show the QR. Turning it off is inside the dialog.
@@ -61,17 +62,25 @@
     if (!pres.remote.running && !pres.remote.busy) await toggleRemote();
     remoteOpen = true;
   }
-  async function stopRemote() { remoteOpen = false; if (pres.remote.running) await toggleRemote(); } // the muted copy of the output's video, so the presenter sees it move
+  async function stopRemote() { remoteOpen = false; if (pres.remote.running) await toggleRemote(); }
 
-  // Follow the output: play/pause with it, and jump when it is more than half a second away.
+  // The muted preview yields to the audience player and follows its clock with a short delay.
   $effect(() => {
-    const v = live; const on = pres.nav.playing;
+    const v = live;
+    const { t, d, playing } = pres.video;
+    const on = pres.nav.playing && playing;
     if (!v) return;
-    if (on) v.play().catch(() => {}); else v.pause();
-  });
-  $effect(() => {
-    const v = live; const t = pres.video.t;
-    if (v && Number.isFinite(t) && Math.abs(v.currentTime - t) > 0.5) v.currentTime = t;
+    const delay = d > 0 ? Math.min(0.35, d / 2) : 0.35;
+    if (!on || t < delay) {
+      v.pause();
+      if (on && v.currentTime > 0) v.currentTime = 0; // the audience has looped
+      return;
+    }
+    const target = t - delay;
+    if (v.paused || v.currentTime > target + 0.15 || v.currentTime < target - 0.5) {
+      v.currentTime = target;
+    }
+    if (v.paused) v.play().catch(() => {});
   });
 
   // Keep the current slide in view in the filmstrip.
@@ -111,9 +120,11 @@
             <!-- Not keyed: the old picture stays until the new one is ready (and it usually is: drawn ahead). -->
             <Thumb slide={cur} {aspect} eager ahead={[pres.slides[pres.nav.index + 1], pres.slides[pres.nav.index - 1], pres.slides[pres.nav.index + 2]]} missing={cur && missing[cur.path]} />
             {#key cur?.key}
-              {#if isVideo && !missing[cur.path]}
+              {#if isVideo && pres.video.started && !missing[cur.path]}
                 <!-- svelte-ignore a11y_media_has_caption -->
-                <video class="live" bind:this={live} src={fileSrc(cur.path)} muted playsinline preload="auto" loop={!!cur.video?.loop}></video>
+                <video class="live" class:ready={loadedPreview === live} bind:this={live}
+                       src={fileSrc(cur.path)} muted playsinline preload="none"
+                       onloadeddata={(event) => (loadedPreview = event.currentTarget)}></video>
               {/if}
             {/key}
             {#if pres.nav.black}<span class="blk">{PR.black}</span>{/if}
@@ -218,7 +229,8 @@
   .fitbox { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
   .big-thumb { position: relative; width: min(100cqw, calc(100cqh * var(--a, 1.778))); }
   /* No crossorigin here: WKWebView paints a visible crossorigin video black. */
-  .live { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: contain; background: #000; border-radius: 6px; }
+  .live { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: contain; background: #000; border-radius: 6px; visibility: hidden; }
+  .live.ready { visibility: visible; }
   .big-thumb.black { filter: brightness(.35); }
   .blk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
   .vid { display: flex; align-items: center; gap: 6px; }
